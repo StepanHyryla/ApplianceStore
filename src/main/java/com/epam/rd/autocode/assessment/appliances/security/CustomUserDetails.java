@@ -2,13 +2,13 @@ package com.epam.rd.autocode.assessment.appliances.security;
 
 import com.epam.rd.autocode.assessment.appliances.model.Client;
 import com.epam.rd.autocode.assessment.appliances.model.User;
-import com.epam.rd.autocode.assessment.appliances.model.Employee;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+
 
 public class CustomUserDetails implements UserDetails {
 
@@ -56,7 +56,4 @@ public class CustomUserDetails implements UserDetails {
         return true;
     }
 
-    public User getUser() {
-        return user;
-    }
 }

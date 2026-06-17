@@ -2,8 +2,12 @@ package com.epam.rd.autocode.assessment.appliances.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Getter
+@Setter
 @Table(name = "client")
 public class Client extends User{
 
@@ -19,12 +23,8 @@ public class Client extends User{
         this.card = card;
     }
 
-
-    public String getCard() {
-        return card;
-    }
-
-    public void setCard(String card) {
-        this.card = card;
+    @Override
+    public String toString() {
+        return super.getName() + " email: " + super.getEmail();
     }
 }

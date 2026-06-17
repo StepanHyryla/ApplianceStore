@@ -1,7 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.service;
 
 import com.epam.rd.autocode.assessment.appliances.model.Employee;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,4 +15,7 @@ public interface EmployeeService {
     Employee save(Employee employee);
 
     void deleteById(Long id);
+
+    Optional<Employee> findByEmail(String email);
+
 }

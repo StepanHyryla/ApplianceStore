@@ -1,10 +1,14 @@
 package com.epam.rd.autocode.assessment.appliances.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 
 @Entity
+@Getter
+@Setter
 @Table(name = "order_row")
 public class OrderRow {
 
@@ -27,38 +31,6 @@ public class OrderRow {
         this.id = id;
         this.appliance = appliance;
         this.number = number;
-        this.amount = amount;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Appliance getAppliance() {
-        return appliance;
-    }
-
-    public void setAppliance(Appliance appliance) {
-        this.appliance = appliance;
-    }
-
-    public Long getNumber() {
-        return number;
-    }
-
-    public void setNumber(Long number) {
-        this.number = number;
-    }
-
-    public BigDecimal getAmount() {
-        return amount;
-    }
-
-    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 }

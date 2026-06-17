@@ -1,10 +1,15 @@
 package com.epam.rd.autocode.assessment.appliances.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.Set;
 
 @Entity
+@Getter
+@Setter
 @Table(name = "orders")
 public class Orders {
 
@@ -36,43 +41,14 @@ public class Orders {
         this.approved = approved;
     }
 
-    public Long getId() {
-        return id;
-    }
+    public BigDecimal getAmount() {
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Employee getEmployee() {
-        return employee;
-    }
-
-    public void setEmployee(Employee employee) {
-        this.employee = employee;
-    }
-
-    public Client getClient() {
-        return client;
-    }
-
-    public void setClient(Client client) {
-        this.client = client;
-    }
-
-    public Set<OrderRow> getOrderRowSet() {
-        return orderRowSet;
-    }
-
-    public void setOrderRowSet(Set<OrderRow> orderRowSet) {
-        this.orderRowSet = orderRowSet;
-    }
-
-    public Boolean getApproved() {
-        return approved;
-    }
-
-    public void setApproved(Boolean approved) {
-        this.approved = approved;
+        if (orderRowSet == null) {
+            return BigDecimal.ZERO;
+        }
+        return orderRowSet.stream()
+                .map(OrderRow::getAmount)
+                .filter(amount -> amount != null)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

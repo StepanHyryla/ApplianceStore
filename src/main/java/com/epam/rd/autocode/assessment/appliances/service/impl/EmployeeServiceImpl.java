@@ -5,7 +5,6 @@ import com.epam.rd.autocode.assessment.appliances.model.Employee;
 import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
 import com.epam.rd.autocode.assessment.appliances.service.EmployeeService;
 import jakarta.persistence.EntityManager;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +32,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public List<Employee> getAll() {
 
+
         List<Employee> employeeList = employeeRepository.findAll();
         employeeList.forEach(employee -> employee.setPassword("*****"));
         return employeeList;
@@ -49,8 +49,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     public Employee save(Employee employee) {
 
         if (employee.getId() == null) {
-            employee.setPassword(passwordEncoder.encode(employee.getPassword()));
-
             Long maxId = (Long) entityManager
                     .createNativeQuery("SELECT COALESCE(MAX(id), 0) FROM employee")
                     .getSingleResult();
@@ -70,10 +68,17 @@ public class EmployeeServiceImpl implements EmployeeService {
         return employee;
     }
 
+    @Override
+    public Optional<Employee> findByEmail(String email) {
+        return employeeRepository.findByEmail(email);
+    }
+
     @Loggable
     @Override
     @Transactional
     public void deleteById(Long id) {
         employeeRepository.deleteById(id);
     }
+
+
 }

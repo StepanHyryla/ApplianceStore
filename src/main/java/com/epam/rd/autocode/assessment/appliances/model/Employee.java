@@ -5,8 +5,12 @@ import jakarta.persistence.Inheritance;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
+@Getter
+@Setter
 @Table(name = "employee")
 public class Employee extends User{
 
@@ -22,11 +26,8 @@ public class Employee extends User{
         this.department = department;
     }
 
-    public String getDepartment() {
-        return department;
-    }
-
-    public void setDepartment(String department) {
-        this.department = department;
+    @Override
+    public String toString() {
+        return super.getName() + " - " + department;
     }
 }

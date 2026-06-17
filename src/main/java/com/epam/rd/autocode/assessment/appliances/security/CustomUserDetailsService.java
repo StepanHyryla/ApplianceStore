@@ -1,7 +1,10 @@
 package com.epam.rd.autocode.assessment.appliances.security;
 
-import com.epam.rd.autocode.assessment.appliances.model.User;
-import com.epam.rd.autocode.assessment.appliances.repository.UserRepository;
+import com.epam.rd.autocode.assessment.appliances.model.Client;
+import com.epam.rd.autocode.assessment.appliances.model.Employee;
+import com.epam.rd.autocode.assessment.appliances.repository.ClientRepository;
+import com.epam.rd.autocode.assessment.appliances.repository.EmployeeRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -9,16 +12,15 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
+@RequiredArgsConstructor
 public class CustomUserDetailsService implements UserDetailsService {
 
 
-    private final UserRepository userRepository;
-
-
-    public CustomUserDetailsService(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
+    private final EmployeeRepository employeeRepository;
+    private final ClientRepository clientRepository;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -26,12 +28,18 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new UsernameNotFoundException("User not found: " + email));
+        Optional<Employee> employee = employeeRepository.findByEmail(email);
 
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        if (employee.isPresent()) {
+            return new CustomUserDetails(employee.get());
+        }
 
-        return new CustomUserDetails(user);
+        Optional<Client> client = clientRepository.findByEmail(email);
+
+        if (client.isPresent()) {
+            return new CustomUserDetails(client.get());
+        }
+
+        throw new UsernameNotFoundException("User not found: " + email);
     }
 }

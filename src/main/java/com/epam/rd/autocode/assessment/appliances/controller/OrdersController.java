@@ -10,7 +10,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.HashSet;
 import java.util.Optional;
 
 @Controller
@@ -31,38 +30,46 @@ public class OrdersController {
         return "order/orders";
     }
 
-    @GetMapping("/add")
+    @GetMapping({"/add", "/orders/add"})
     public String addOrderFrom(@AuthenticationPrincipal UserDetails userDetails) {
 
         String email = userDetails.getUsername();
 
         Orders order = new Orders();
         order.setApproved(false);
-        order.setOrderRowSet(new HashSet<>());
 
-        Optional<Client> clientOptional = clientService.getAll().stream()
-                .filter(client -> client.getEmail().equalsIgnoreCase(email))
-                .findFirst();
+        Optional<Employee> employeeOptional = employeeService.findByEmail(email);
+        Optional<Client> clientOptional = clientService.findByEmail(email);
 
-        if (clientOptional.isPresent()) {
-            order.setClient(clientOptional.get());
-        } else {
+        if (employeeOptional.isPresent()) {
+            Employee employee = employeeOptional.get();
+            order.setEmployee(employee);
 
-            Optional<Employee> employeeOptional = employeeService.getAll().stream()
-                    .filter(employee -> employee.getEmail().equalsIgnoreCase(email))
-                    .findFirst();
-            if (employeeOptional.isPresent()) {
-                order.setEmployee(employeeOptional.get());
-                order.setApproved(true);
+            if (clientOptional.isPresent()) {
+                order.setClient(clientOptional.get());
             } else {
-                throw new IllegalStateException("No user with " + email + "email");
+
+                Client newClientForEmployee = new Client();
+                newClientForEmployee.setEmail(employee.getEmail());
+                newClientForEmployee.setName(employee.getName());
+                newClientForEmployee.setPassword(employee.getPassword());
+                Client savedClient = clientService.save(newClientForEmployee);
+                order.setClient(savedClient);
             }
+        } else if (clientOptional.isPresent()){
+            order.setClient(clientOptional.get());
+
+            Employee employee = employeeService.findByEmail("europa@gmail.com")
+                    .orElseThrow(() -> new IllegalArgumentException("Invalid employee"));
+                    order.setEmployee(employee);
+        } else {
+            throw new IllegalStateException("No user with " + email + "email");
         }
         orderService.create(order);
-        return "redirect:/orders/edit/" + order.getId();
+        return "redirect:/orders/" + order.getId() + "/edit" ;
     }
 
-    @GetMapping("/{id}/edit")
+    @GetMapping({"/{id}/edit", "/orders/{id}/edit"})
     public String editOrderForm(@PathVariable Long id, Model model) {
 
         Orders order = orderService.getAllOrders().stream()
@@ -71,21 +78,30 @@ public class OrdersController {
                         new IllegalArgumentException("Invalid order Id: " + id));
 
         model.addAttribute("order", order);
-        model.addAttribute("appliances", applianceService.getAll());
-        model.addAttribute("newRow", new OrderRow());
+        model.addAttribute("rows", order.getOrderRowSet());
         return "order/editOrder";
     }
 
-    @PostMapping("/{id}/edit/addRow")
-    public String addRowToOrder(@PathVariable Long id,
-                                @RequestParam("applianceId") Long applianceId,
-                                @RequestParam("number") Long number) {
+    @GetMapping("/{id}/choice-appliance")
+    public String choiceApplianceForm(@PathVariable Long id, Model model) {
+
+        model.addAttribute("ordersId", id);
+
+        model.addAttribute("appliances", applianceService.getAll());
+
+        return "order/choiceAppliance";
+    }
+
+    @PostMapping("/{id}/add-into-order")
+    public String addIntoOrder (@RequestParam("ordersId") Long ordersid,
+                               @RequestParam("applianceId") Long applianceId,
+                               @RequestParam(value = "numbers", required = false, defaultValue = "1") Long numbers) {
 
         Orders order = orderService.getAllOrders().stream()
-                .filter(orders -> orders.getId().equals(id))
+                .filter(orders -> orders.getId().equals(ordersid))
                 .findFirst()
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid order Id: " + id));
+                        new IllegalArgumentException("Invalid order Id: " + ordersid));
 
         Appliance appliance = applianceService.getAll().stream()
                 .filter(appliance1 -> appliance1.getId().equals(applianceId))
@@ -93,22 +109,21 @@ public class OrdersController {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Invalid appliance id: " + applianceId));
 
-        BigDecimal amount = appliance.getPrice().multiply(BigDecimal.valueOf(number));
+        BigDecimal amount = appliance.getPrice().multiply(BigDecimal.valueOf(numbers));
 
         OrderRow orderRow = new OrderRow();
         orderRow.setAppliance(appliance);
-        orderRow.setNumber(number);
+        orderRow.setNumber(numbers);
         orderRow.setAmount(amount);
 
         order.getOrderRowSet().add(orderRow);
-        orderService.update(id, order);
+        orderService.update(ordersid, order);
 
-        return "redirect:/orders/edit/" + id;
+        return "redirect:/orders/" + ordersid + "/choice-appliance";
     }
 
-    @GetMapping("/{id}/approve")
-    public String approveOrder(@PathVariable Long id,
-                               @AuthenticationPrincipal UserDetails userDetails) {
+    @GetMapping({"/{id}/approved", "/orders/{id}/approved"})
+    public String approveOrder(@PathVariable Long id) {
 
         Orders order = orderService.getAllOrders().stream()
                 .filter(orders -> orders.getId().equals(id))
@@ -116,17 +131,22 @@ public class OrdersController {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Invalid order Id: " + id));
 
-        String email = userDetails.getUsername();
-
-        Optional<Employee> employeeOptional = employeeService.getAll().stream()
-                .filter(employee -> employee.getEmail().equalsIgnoreCase(email))
-                .findFirst();
-
-        if (employeeOptional.isPresent()) {
-            order.setEmployee(employeeOptional.get());
-        }
-
         order.setApproved(true);
+        orderService.update(id, order);
+
+        return "redirect:/orders";
+    }
+
+    @GetMapping({"/{id}/unapproved", "/orders/{id}/unapproved"})
+    public String unApproveOrder(@PathVariable Long id) {
+
+        Orders order = orderService.getAllOrders().stream()
+                .filter(orders -> orders.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Invalid order Id: " + id));
+
+        order.setApproved(false);
         orderService.update(id, order);
 
         return "redirect:/orders";

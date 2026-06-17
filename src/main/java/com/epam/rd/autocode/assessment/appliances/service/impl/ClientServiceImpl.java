@@ -68,10 +68,17 @@ public class ClientServiceImpl implements ClientService {
         return client;
     }
 
+    @Override
+    public Optional<Client> findByEmail(String email) {
+        return clientRepository.findByEmail(email);
+    }
+
     @Loggable
     @Override
     @Transactional
     public void deleteById(Long id) {
         clientRepository.deleteById(id);
     }
+
+
 }

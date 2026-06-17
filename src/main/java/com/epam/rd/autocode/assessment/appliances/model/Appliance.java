@@ -1,12 +1,15 @@
 package com.epam.rd.autocode.assessment.appliances.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "appliance")
+@Getter
+@Setter
 public class Appliance {
 
     @Id
@@ -55,85 +58,5 @@ public class Appliance {
         this.description = description;
         this.power = power;
         this.price = price;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public void setCategory(Category category) {
-        this.category = category;
-    }
-
-    public void setModel(String model) {
-        this.model = model;
-    }
-
-    public void setManufacturer(Manufacturer manufacturer) {
-        this.manufacturer = manufacturer;
-    }
-
-    public void setPowerType(PowerType powerType) {
-        this.powerType = powerType;
-    }
-
-    public void setCharacteristic(String characteristic) {
-        this.characteristic = characteristic;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public void setPower(Integer power) {
-        this.power = power;
-    }
-
-    public void setPrice(BigDecimal price) {
-        this.price = price;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public Category getCategory() {
-        return category;
-    }
-
-    public String getModel() {
-        return model;
-    }
-
-    public Manufacturer getManufacturer() {
-        return manufacturer;
-    }
-
-    public PowerType getPowerType() {
-        return powerType;
-    }
-
-    public String getCharacteristic() {
-        return characteristic;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public Integer getPower() {
-        return power;
-    }
-
-    public BigDecimal getPrice() {
-        return price;
     }
 }
