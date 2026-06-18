@@ -10,7 +10,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Controller
 @RequiredArgsConstructor
@@ -56,12 +58,13 @@ public class OrdersController {
                 Client savedClient = clientService.save(newClientForEmployee);
                 order.setClient(savedClient);
             }
-        } else if (clientOptional.isPresent()){
-            order.setClient(clientOptional.get());
+        } else if (clientOptional.isPresent()) {
 
-            Employee employee = employeeService.findByEmail("europa@gmail.com")
-                    .orElseThrow(() -> new IllegalArgumentException("Invalid employee"));
-                    order.setEmployee(employee);
+            order.setClient(clientOptional.get()) ;
+
+            List<Employee> employeeList = employeeService.getAll();
+            Employee employee = employeeList.get(ThreadLocalRandom.current().nextInt(employeeList.size()));
+            order.setEmployee(employee);
         } else {
             throw new IllegalStateException("No user with " + email + "email");
         }

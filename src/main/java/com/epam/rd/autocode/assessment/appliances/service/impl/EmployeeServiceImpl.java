@@ -32,10 +32,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public List<Employee> getAll() {
 
-
-        List<Employee> employeeList = employeeRepository.findAll();
-        employeeList.forEach(employee -> employee.setPassword("*****"));
-        return employeeList;
+        entityManager.clear();
+        return employeeRepository.findAll();
     }
 
     @Override

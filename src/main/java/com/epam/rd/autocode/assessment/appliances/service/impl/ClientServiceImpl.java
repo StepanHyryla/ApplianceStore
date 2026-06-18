@@ -33,9 +33,8 @@ public class ClientServiceImpl implements ClientService {
     @Override
     public List<Client> getAll() {
 
-        List<Client> clientList = clientRepository.findAll();
-        clientList.forEach(client -> client.setPassword("*****"));
-        return clientList;
+        entityManager.clear();
+        return clientRepository.findAll();
     }
 
     @Override
