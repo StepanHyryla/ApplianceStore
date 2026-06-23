@@ -33,7 +33,6 @@ public class ClientServiceImpl implements ClientService {
     @Override
     public List<Client> getAll() {
 
-        entityManager.clear();
         return clientRepository.findAll();
     }
 
@@ -45,26 +44,28 @@ public class ClientServiceImpl implements ClientService {
     @Loggable
     @Override
     @Transactional
+    public Client update(Client client) {
+
+        if (client.getPassword() != null
+                && !client.getPassword().startsWith("$2a$")
+                && !client.getPassword().startsWith("$2b$")) {
+            client.setPassword(passwordEncoder.encode(client.getPassword()));
+        }
+        return clientRepository.save(client);
+    }
+
+    @Loggable
+    @Override
+    @Transactional
     public Client save(Client client) {
 
-        if (client.getId() == null) {
-            client.setPassword(passwordEncoder.encode(client.getPassword()));
 
-            Long maxId = (Long) entityManager
-                    .createNativeQuery("SELECT COALESCE(MAX(id), 0) FROM client")
-                    .getSingleResult();
-            client.setId(maxId + 1);
+
+        if (client.getId() == null && client.getPassword() != null) {
+            client.setPassword(passwordEncoder.encode(client.getPassword()));
         }
 
-        entityManager.createNativeQuery(
-                "INSERT INTO client (id, name, email, password, card) VALUES (?,?,?,?,?)")
-                .setParameter(1, client.getId())
-                .setParameter(2, client.getName())
-                .setParameter(3, client.getEmail())
-                .setParameter(4, client.getPassword())
-                .setParameter(5, client.getCard())
-                .executeUpdate();
-        return client;
+        return clientRepository.save(client);
     }
 
     @Override
@@ -78,6 +79,4 @@ public class ClientServiceImpl implements ClientService {
     public void deleteById(Long id) {
         clientRepository.deleteById(id);
     }
-
-
 }

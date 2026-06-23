@@ -30,6 +30,11 @@ public class ManufacturerServiceImpl implements ManufacturerService {
     }
 
     @Override
+    public boolean existsByName(String name) {
+        return manufacturerRepository.existsByNameIgnoreCase(name);
+    }
+
+    @Override
     public void deleteById(Long id) {
         manufacturerRepository.deleteById(id);
     }

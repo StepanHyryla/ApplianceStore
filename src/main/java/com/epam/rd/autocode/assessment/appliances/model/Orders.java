@@ -3,6 +3,7 @@ package com.epam.rd.autocode.assessment.appliances.model;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.util.Set;
@@ -18,11 +19,11 @@ public class Orders {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "employee_id")
+    @JoinColumn(name = "employee_id", referencedColumnName = "id", insertable = true)
     private Employee employee;
 
     @ManyToOne
-    @JoinColumn(name = "client_id")
+    @JoinColumn(name = "client_id", referencedColumnName = "id", insertable = true)
     private Client client;
 
     @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)

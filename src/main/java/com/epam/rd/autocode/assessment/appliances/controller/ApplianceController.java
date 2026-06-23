@@ -21,9 +21,15 @@ public class ApplianceController {
     private final ManufacturerService manufacturerService;
 
     @GetMapping
-    public String getAllAppliances (Model model) {
+    public String getAllAppliances ( @RequestParam(value = "search", required = false) String search
+            ,Model model) {
 
-        model.addAttribute("appliances", applianceService.getAll());
+        if (search != null && !search.trim().isEmpty()) {
+            model.addAttribute("appliances", applianceService.getBySearch(search));
+        } else {
+            model.addAttribute("appliances", applianceService.getAll());
+        }
+
         return "appliance/appliances";
     }
 
@@ -54,6 +60,24 @@ public class ApplianceController {
         return "redirect:/appliances";
     }
 
+    @GetMapping("/{id}/edit")
+    public String addEditForm(@PathVariable Long id, Model model) {
+
+        Appliance appliance = applianceService.findById(id).orElseThrow();
+
+        if (appliance == null) {
+
+            return "redirect:/appliances";
+        }
+
+        model.addAttribute("appliance", appliance);
+        model.addAttribute("categories", Category.values());
+        model.addAttribute("powerTypes", PowerType.values());
+        model.addAttribute("manufacturers", manufacturerService.getAll());
+
+        return "appliance/editAppliance";
+    }
+
     @PostMapping("/{id}/edit")
     public String editSave (@PathVariable Long id,
                            @Valid @ModelAttribute("appliance") Appliance appliance,
@@ -64,14 +88,15 @@ public class ApplianceController {
             model.addAttribute("categories", Category.values());
             model.addAttribute("powerTypes", PowerType.values());
             model.addAttribute("manufacturers", manufacturerService.getAll());
-            return "editAppliance";
+
+            return "appliance/editAppliance";
         }
         applianceService.update(id, appliance);
 
         return "redirect:/appliances";
     }
 
-    @GetMapping("/{id}/delete")
+    @PostMapping("/delete/{id}")
     public String deleteAppliance (@PathVariable Long id) {
 
         applianceService.deleteById(id);

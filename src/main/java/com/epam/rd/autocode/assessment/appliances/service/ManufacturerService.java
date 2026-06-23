@@ -14,5 +14,7 @@ public interface ManufacturerService {
 
     Manufacturer save(Manufacturer manufacturer);
 
+    boolean existsByName(String name);
+
     void deleteById(Long id);
 }

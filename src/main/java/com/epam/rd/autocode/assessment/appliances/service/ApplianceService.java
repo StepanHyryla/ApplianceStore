@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.service;
 
+
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 @Service
+
 public interface ApplianceService {
 
 
@@ -22,5 +24,7 @@ public interface ApplianceService {
     void deleteById(Long id);
 
     void update(Long id, Appliance appliance);
+
+    List<Appliance> getBySearch(String search);
 
 }

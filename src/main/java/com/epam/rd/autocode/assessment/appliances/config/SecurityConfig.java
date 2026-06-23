@@ -45,15 +45,19 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .headers(headers -> headers.frameOptions(frameOptionsConfig -> frameOptionsConfig.disable()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/h2-console/**", "/css/**", "/js/**", "/images/**", "/login").permitAll()
+                        .requestMatchers("/h2-console/**", "/css/**", "/js/**", "/images/**", "/login", "/login/**").permitAll()
 
-                        .requestMatchers(HttpMethod.GET,"/appliances").permitAll()
+                        .requestMatchers("/register", "/register/**").permitAll()
 
-                        .requestMatchers("/appliances/add", "/appliances/edit/**", "/appliances/delete/**").hasRole("EMPLOYEE")
+                        .requestMatchers("/manufacturers", "/manufacturers/**").permitAll()
 
-                        .requestMatchers("/manufacturers/add").hasRole("EMPLOYEE")
+                        .requestMatchers("/clients/edit", "/clients/edit/**", "/clients/delete", "/clients/delete/**").hasAnyRole("CLIENT", "EMPLOYEE")
 
-                        .requestMatchers("/manufacturers/**").hasAnyRole("CLIENT", "EMPLOYEE")
+                        .requestMatchers(HttpMethod.GET, "/", "/appliances", "/appliances/**").permitAll()
+
+                        .requestMatchers("/appliances/add", "/appliances/add/**", "/appliances/edit/**", "/appliances/delete/**").hasRole("EMPLOYEE")
+
+                        .requestMatchers("/manufacturers/add", "/manufacturers/add/**").hasRole("EMPLOYEE")
 
                         .requestMatchers( "/clients/**", "/employees/**").hasRole("EMPLOYEE")
 
@@ -64,19 +68,11 @@ public class SecurityConfig {
                 ).formLogin(form -> form.loginPage("/login")
                         .successHandler(customSuccessHandler)
                         .permitAll()
-                ).logout(logout ->  logout.permitAll())
-                .exceptionHandling(exception -> exception
-                        .accessDeniedHandler(accessDeniedHandler()));
+                ).logout(logout ->  logout
+                        .logoutSuccessUrl("/appliances")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .permitAll());
         return http.build();
-    }
-
-    @Bean
-    public AccessDeniedHandler accessDeniedHandler() {
-
-        return (HttpServletRequest request,
-                HttpServletResponse response,
-                AccessDeniedException exception) -> {
-            response.sendRedirect(request.getContextPath() + "/appliances?error=access-denied");
-        };
     }
 }

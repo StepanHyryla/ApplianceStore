@@ -1,5 +1,6 @@
 package com.epam.rd.autocode.assessment.appliances.service.impl;
 
+import com.epam.rd.autocode.assessment.appliances.aspect.Loggable;
 import com.epam.rd.autocode.assessment.appliances.model.Appliance;
 import com.epam.rd.autocode.assessment.appliances.repository.ApplianceRepository;
 import com.epam.rd.autocode.assessment.appliances.service.ApplianceService;
@@ -56,6 +57,16 @@ public class ApplianceServiceImpl implements ApplianceService {
     @Override
     public void deleteById(Long id) {
         applianceRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Appliance> getBySearch(String search) {
+
+        if (search != null && !search.trim().isEmpty()) {
+            return applianceRepository
+                    .findByNameContainingIgnoreCaseOrManufacturerNameContainingIgnoreCase(search, search);
+        }
+        return applianceRepository.findAll();
     }
 
 

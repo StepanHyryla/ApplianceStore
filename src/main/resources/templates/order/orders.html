@@ -1,77 +1,216 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <!-- Latest compiled and minified CSS -->
+    <title th:text="#{orders.header.list}">Orders List</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link th:href="@{/styles/css/main.css}" rel="stylesheet"/>
-    <title>Title</title>
 </head>
-<body>
-<header>
-    <div th:insert="~{menunavy::navy}"></div>
-</header>
-<main>
-    <h1 th:text="#{orders.header.list}">Orders list</h1>
-    <table class="table table-hover">
-        <thead>
-        <tr class="table-dark">
-            <th>ID</th>
-            <th>Client</th>
-            <th>Employee</th>
-            <th>Approved</th>
-            <th>Amount</th>
-            <th>Operation</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="order: ${orders}">
-            <td><span class="float-end" th:text="${order.id}"/></td>
-            <td><span class="float-end" th:text="${order.client}"/></td>
-            <td><span class="float-end" th:text="${order.employee}"/></td>
-            <td>
-                <div th:if="${order.approved}">
-                    <a th:href="@{orders/}+${order.id}+@{/unapproved}">
-                      <span class="icon">
-                        <i class="fa fa-check"></i>
-                      </span>
+<body class="bg-light d-flex flex-column" style="min-height: 100vh;">
 
-                    </a>
-                </div>
-                <!-- ELSE -->
-                <div th:unless="${order.approved}">
-                    <a th:href="@{orders/}+${order.id}+@{/approved}">
-                    <span class="icon">
-                          <i class="fa fa-minus"></i>
-                    </span>
+<div class="container-fluid d-flex flex-grow-1 align-items-center justify-content-center my-5 px-3 px-md-5">
+    <div class="card shadow-sm p-4" style="width: 100%; max-width: 1200px; border-radius: 10px; background-color: white;">
 
-                    </a>
-                </div>
-            </td>
-            <td><span class="float-end" th:text="${order.getAmount}"/></td>
-            <td>
-                <div>
-                    <a th:href="@{orders/}+${order.id}+@{/delete}">
-                        <i class="fa fa-times"></i>
-                    </a>
-                </div>
-                <div>
-                    <a th:href="@{orders/}+${order.id}+@{/edit}">
-                        <i class="fa fa-edit"></i>
-                    </a>
-                </div>
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+            <h2 class="m-0 fw-bold text-dark" th:text="#{orders.header.list}">Orders List</h2>
 
-            </td>
-        </tr>
-        </tbody>
-    </table>
-    <a th:href="@{orders/add}" class="btn btn-primary" th:text="#{orders.btn.new}"></a>
-</main>
-<div th:insert="~{footer::footer}"></div>
+            <a sec:authorize="hasRole('CLIENT')"
+               th:href="@{/orders/add(lang=${#locale.language})}"
+               class="btn btn-primary px-4"
+               th:text="#{orders.btn.new}">New Order</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size: 0.95rem;">
+                <thead>
+                <tr class="table-light text-secondary">
+                    <th style="width: 7%;" th:text="#{orders.table.id}">ID</th>
+                    <th style="width: 15%;" th:text="#{orders.table.client}">Client</th>
+                    <th style="width: 15%;" th:text="#{orders.table.employee}">Employee</th>
+                    <th th:text="#{orders.table.appliances}">Ordered Appliances</th>
+                    <th class="text-center" style="width: 10%;" th:text="#{orders.table.approved}">Approved</th>
+                    <th class="text-end" style="width: 12%;" th:text="#{orders.table.amount}">Amount</th>
+                    <th class="text-center" style="width: 12%;" th:text="#{orders.table.operation}">Operation</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(orders)}">
+                    <td colspan="7" class="text-center text-muted py-4" th:text="#{orders.table.empty}">No orders found.</td>
+                </tr>
+                <tr th:each="order: ${orders}">
+                    <td class="fw-bold text-muted" th:text="${order.id}"></td>
+                    <td class="text-dark fw-semibold" th:text="${order.client != null ? order.client.name : '—'}"></td>
+                    <td class="text-secondary" th:text="${order.employee != null ? order.employee.name : '—'}"></td>
+
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <th:block th:each="row : ${order.orderRowSet}">
+                                <span class="badge bg-secondary bg-opacity-10 text-dark border align-items-center d-inline-flex px-2 py-1"
+                                      style="font-weight: 500; font-size: 0.85rem; border-radius: 6px;">
+                                    <i class="fa fa-cube text-muted me-1" style="font-size: 0.75rem;"></i>
+                                    <span th:text="${row.appliance != null} ? (${row.appliance.name} + ' ' + ${row.appliance.model}) : #{orders.appliance.unknown}"></span>
+                                    <strong class="text-primary ms-1" th:text="'x' + ${row.number}"></strong>
+                                </span>
+                            </th:block>
+                            <span th:if="${#lists.isEmpty(order.orderRowSet)}" class="text-muted small" th:text="#{orders.items.empty}">No items added</span>
+                        </div>
+                    </td>
+
+                    <td class="text-center">
+                        <div th:if="${order.approved}">
+                            <a sec:authorize="hasRole('EMPLOYEE')"
+                               th:href="@{/orders/{id}/unapproved(id=${order.id}, lang=${#locale.language})}"
+                               class="btn btn-sm btn-light text-success border-0 shadow-none p-1 px-2 rounded-pill bg-success bg-opacity-10 fw-medium"
+                               style="font-size: 0.85rem;">
+                                <i class="fa fa-check me-1"></i> <span th:text="#{orders.status.approved}">Approved</span>
+                            </a>
+                            <span sec:authorize="hasRole('CLIENT')"
+                                  class="badge text-success p-1 px-2 rounded-pill bg-success bg-opacity-10 fw-medium"
+                                  style="font-size: 0.85rem;">
+                                <i class="fa fa-check me-1"></i> <span th:text="#{orders.status.approved}">Approved</span>
+                            </span>
+                        </div>
+
+                        <div th:unless="${order.approved}">
+                            <a sec:authorize="hasRole('EMPLOYEE')"
+                               th:href="@{/orders/{id}/approved(id=${order.id}, lang=${#locale.language})}"
+                               class="btn btn-sm btn-light text-warning border-0 shadow-none p-1 px-2 rounded-pill bg-warning bg-opacity-10 fw-medium"
+                               style="font-size: 0.85rem;">
+                                <i class="fa fa-minus me-1"></i> <span th:text="#{orders.status.pending}">Pending</span>
+                            </a>
+                            <span sec:authorize="hasRole('CLIENT')"
+                                  class="badge text-warning p-1 px-2 rounded-pill bg-warning bg-opacity-10 fw-medium"
+                                  style="font-size: 0.85rem;">
+                                <i class="fa fa-minus me-1"></i> <span th:text="#{orders.status.pending}">Pending</span>
+                            </span>
+                        </div>
+                    </td>
+
+                    <td class="text-end fw-bold text-dark">
+                        <span th:text="${order.getAmount()}">0.00</span>
+                    </td>
+
+                    <td class="text-center">
+                        <div class="d-inline-flex gap-1">
+
+                            <th:block sec:authorize="hasRole('EMPLOYEE')">
+                                <a th:href="@{/orders/{id}/edit(id=${order.id}, lang=${#locale.language})}"
+                                   class="btn btn-sm btn-outline-secondary px-2" th:title="#{orders.action.edit}">
+                                    <i class="fa fa-edit"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger px-2" th:title="#{orders.action.delete}"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteOrderModal"
+                                        th:data-id="${order.id}">
+                                    <i class="fa fa-times"></i>
+                                </button>
+                            </th:block>
+
+                            <th:block sec:authorize="hasRole('CLIENT')">
+                                <th:block th:if="${!order.approved}">
+                                    <a th:href="@{/orders/{id}/edit(id=${order.id}, lang=${#locale.language})}"
+                                       class="btn btn-sm btn-outline-secondary px-2" th:title="#{orders.action.edit}">
+                                        <i class="fa fa-edit"></i>
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger px-2" th:title="#{orders.action.delete}"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteOrderModal"
+                                            th:data-id="${order.id}">
+                                        <i class="fa fa-times"></i>
+                                    </button>
+                                </th:block>
+
+                                <span th:if="${order.approved}" class="text-muted small">
+                                    <i class="fa fa-lock" th:title="#{orders.status.locked.desc}"></i> <span th:text="#{orders.status.locked}">Locked</span>
+                                </span>
+                            </th:block>
+
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-3">
+            <a th:href="@{/appliances(lang=${#locale.language})}" class="btn btn-outline-secondary" th:text="#{orders.btn.back}">Back to Catalog</a>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal fade" id="deleteOrderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" th:text="#{order.delete.confirm.title}">Confirm Delete</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted" style="font-size: 0.95rem;">
+                <span th:text="#{order.delete.order.confirm.message}">Are you sure you want to delete order</span>
+                <strong id="deleteOrderIdText" class="text-dark"></strong>?
+                <br>
+                <span class="small text-danger" th:text="#{client.delete.confirm.warning}">This action cannot be undone.</span>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal" th:text="#{appliance.btn.cancel}">Cancel</button>
+                <form id="deleteOrderForm" method="get" class="m-0 flex-grow-1">
+                    <button type="submit" class="btn btn-sm btn-danger w-100" th:text="#{orders.action.delete}">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-start border-danger border-4">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title text-danger fw-bold" id="errorModalLabel">
+                    <i class="fa fa-exclamation-triangle me-2"></i><span th:text="#{order.error.modal.title}">Error</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" th:aria-label="#{order.error.modal.close.aria}"></button>
+            </div>
+            <div class="modal-body py-3">
+                <p class="mb-0 text-dark fw-medium" th:text="${param.error != null} ? #{order.error.delete.fail} : ''"></p>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-danger btn-sm px-4" data-bs-dismiss="modal" th:text="#{order.error.modal.close}">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    document.addEventListener("DOMContentLoaded", function() {
+
+        const deleteOrderModal = document.getElementById('deleteOrderModal');
+        if (deleteOrderModal) {
+            deleteOrderModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                const orderId = button.getAttribute('data-id');
+                const currentLang = /*[[${#locale.language}]]*/ 'en';
+
+                document.getElementById('deleteOrderIdText').textContent = `#${orderId}`;
+                document.getElementById('deleteOrderForm').action = `/orders/${orderId}/delete?lang=${currentLang}`;
+            });
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('error') !== null) {
+            var errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+            errorModal.show();
+
+            urlParams.delete('error');
+            const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+            window.history.replaceState({}, document.title, newUrl);
+        }
+    });
+</script>
+
 </body>
 </html>

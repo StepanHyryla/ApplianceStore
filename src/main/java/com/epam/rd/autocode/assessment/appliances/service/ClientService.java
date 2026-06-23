@@ -12,6 +12,8 @@ public interface ClientService {
 
     Optional<Client> findById(Long id);
 
+    Client update(Client client);
+
     Client save(Client client);
 
     void deleteById(Long id);

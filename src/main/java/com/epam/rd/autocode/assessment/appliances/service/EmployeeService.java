@@ -12,6 +12,8 @@ public interface EmployeeService {
 
     Optional<Employee> findById(Long id);
 
+    Employee update(Employee employee);
+
     Employee save(Employee employee);
 
     void deleteById(Long id);

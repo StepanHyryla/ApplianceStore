@@ -2,32 +2,62 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <!-- Latest compiled and minified CSS -->
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Title</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title th:text="#{appliance.title}">Choice Appliance</title>
 </head>
 <body>
-<header>
-    <div th:insert="~{menunavy::navy}"></div>
-</header>
-<main>
-    <h1 th:text="#{appliance.header.list}">Appliances list</h1>
 
-    <th:block th:each="appliance: ${appliances}">
-        <form class="store-form" th:action="@{add-into-order}" method="post">
-            <input type="hidden" th:value="${ordersId}" th:name="ordersId">
-            <input type="hidden" th:value="${appliance.id}" th:name="applianceId">
-            <span th:text="${appliance.name}" />
-            <input th:name="numbers" placeholder="Numbers"/>
-            <input th:name="price" th:value="${appliance.price}"/>
-            <input type="submit" value="Add">
-        </form>
-    </th:block>
-    <a th:href="@{/orders}" class="btn btn-primary">To orders</a>
+<main class="container mt-4">
+    <h1 class="mb-4" th:text="#{appliance.header.list}">Appliances List</h1>
+
+    <div class="row row-cols-1 row-cols-md-2 g-4 mb-4">
+        <th:block th:each="appliance : ${appliances}">
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <h5 class="card-title fw-bold text-primary" th:text="${appliance.name}">Appliance Name</h5>
+                            <p class="card-text text-muted small" th:text="${appliance.manufacturer != null ? appliance.manufacturer.name : 'Unknown'}">Manufacturer</p>
+                        </div>
+
+                        <form class="store-form mt-3" th:action="@{/orders/{id}/add-into-order(id=${ordersId})}" method="post">
+
+                            <input type="hidden" th:value="${ordersId}" name="ordersId">
+                            <input type="hidden" th:value="${appliance.id}" name="applianceId">
+
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-5">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">$</span>
+                                        <input type="text" class="form-control bg-light" name="price" th:value="${appliance.price}" readonly/>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <input type="number" class="form-control form-control-sm" name="numbers" min="1" value="1" th:placeholder="#{appliance.placeholder.qty}" required/>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <button type="submit" class="btn btn-sm btn-success w-100">
+                                        <i class="fa fa-plus"></i> <span th:text="' ' + #{appliance.button.add}">Add</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </th:block>
+    </div>
+
+    <div class="mt-4 mb-5">
+        <a th:href="@{/orders}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left me-1"></i> <span th:text="#{appliance.button.to-orders}">To Orders</span>
+        </a>
+    </div>
 </main>
-<div th:insert="~{footer::footer}"></div>
 </body>
 </html>

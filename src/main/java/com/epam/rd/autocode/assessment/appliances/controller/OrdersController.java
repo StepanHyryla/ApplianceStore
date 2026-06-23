@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 @Controller
 @RequiredArgsConstructor
@@ -27,7 +28,18 @@ public class OrdersController {
     @GetMapping
     public String getAllOrders(Model model) {
 
-        model.addAttribute("orders", orderService.getAllOrders());
+        List<Orders> ordersList = orderService.getAllOrders();
+
+        List<Orders> validOrders = ordersList.stream()
+                        .filter(orders -> {
+                            if (!orders.getApproved() &&
+                                    (orders.getOrderRowSet() == null || orders.getOrderRowSet().isEmpty())) {
+                                return false;
+                            }
+                            return true;
+                        }).collect(Collectors.toList());
+
+        model.addAttribute("orders", validOrders);
 
         return "order/orders";
     }
@@ -37,39 +49,60 @@ public class OrdersController {
 
         String email = userDetails.getUsername();
 
+
+
+        Optional<Client> clientOptional = clientService.findByEmail(email);
+
+        if (clientOptional.isEmpty()) {
+            throw new IllegalStateException("Only clients are allowed to create orders. " + email + "not a client");
+        }
+
         Orders order = new Orders();
         order.setApproved(false);
 
-        Optional<Employee> employeeOptional = employeeService.findByEmail(email);
-        Optional<Client> clientOptional = clientService.findByEmail(email);
+        Client client = clientOptional.get();
+        order.setClient(client);
 
-        if (employeeOptional.isPresent()) {
-            Employee employee = employeeOptional.get();
-            order.setEmployee(employee);
+        List<Employee> employeeList = employeeService.getAll();
 
-            if (clientOptional.isPresent()) {
-                order.setClient(clientOptional.get());
-            } else {
-
-                Client newClientForEmployee = new Client();
-                newClientForEmployee.setEmail(employee.getEmail());
-                newClientForEmployee.setName(employee.getName());
-                newClientForEmployee.setPassword(employee.getPassword());
-                Client savedClient = clientService.save(newClientForEmployee);
-                order.setClient(savedClient);
-            }
-        } else if (clientOptional.isPresent()) {
-
-            order.setClient(clientOptional.get()) ;
-
-            List<Employee> employeeList = employeeService.getAll();
+        if (!employeeList.isEmpty()) {
             Employee employee = employeeList.get(ThreadLocalRandom.current().nextInt(employeeList.size()));
             order.setEmployee(employee);
         } else {
-            throw new IllegalStateException("No user with " + email + "email");
+            order.setEmployee(null);
         }
+
         orderService.create(order);
         return "redirect:/orders/" + order.getId() + "/edit" ;
+
+//        if (employeeOptional.isPresent()) {
+//            Employee employee = employeeOptional.get();
+//            order.setEmployee(employee);
+//
+//            if (clientOptional.isPresent()) {
+//                order.setClient(clientOptional.get());
+//            } else {
+//
+//                Client newClientForEmployee = new Client();
+//                newClientForEmployee.setEmail(employee.getEmail());
+//                newClientForEmployee.setName(employee.getName());
+//                newClientForEmployee.setPassword(employee.getPassword());
+//                Client savedClient = clientService.save(newClientForEmployee);
+//                order.setClient(savedClient);
+//            }
+//        } else if (clientOptional.isPresent()) {
+//
+//            order.setClient(clientOptional.get()) ;
+//
+//            List<Employee> employeeList = employeeService.getAll();
+//            Employee employee = employeeList.get(ThreadLocalRandom.current().nextInt(employeeList.size()));
+//            order.setEmployee(employee);
+//        } else {
+//            throw new IllegalStateException("No user with " + email + "email");
+//        }
+//
+//        orderService.create(order);
+//        return "redirect:/orders/" + order.getId() + "/edit" ;
     }
 
     @GetMapping({"/{id}/edit", "/orders/{id}/edit"})
@@ -123,6 +156,22 @@ public class OrdersController {
         orderService.update(ordersid, order);
 
         return "redirect:/orders/" + ordersid + "/choice-appliance";
+    }
+
+    @GetMapping("/{orderId}/delete-row/{rowId}")
+    public String deleteRowFromOrder(@PathVariable Long orderId,
+                                     @PathVariable Long rowId) {
+
+        Orders order = orderService.getAllOrders().stream()
+                .filter(orders -> orders.getId().equals(orderId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Invalid order id: " + orderId));
+
+        order.getOrderRowSet().removeIf(row -> row.getId().equals(rowId));
+
+        orderService.update(orderId, order);
+
+        return "redirect:/orders/" + orderId + "/edit";
     }
 
     @GetMapping({"/{id}/approved", "/orders/{id}/approved"})

@@ -20,7 +20,7 @@ public class CustomSuccessHandler implements AuthenticationSuccessHandler {
 
         if (authentication.getAuthorities()
                 .contains(new SimpleGrantedAuthority("ROLE_EMPLOYEE"))) {
-            response.sendRedirect("/orders");
+            response.sendRedirect("/appliances");
         } else {
 
             response.sendRedirect("/appliances");

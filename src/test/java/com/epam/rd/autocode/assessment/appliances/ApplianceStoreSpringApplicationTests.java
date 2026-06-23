@@ -10,4 +10,5 @@ class ApplianceStoreSpringApplicationTests {
 	void contextLoads() {
 	}
 
+
 }

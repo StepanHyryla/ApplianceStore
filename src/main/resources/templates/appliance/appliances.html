@@ -1,53 +1,261 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <!-- Latest compiled and minified CSS -->
+    <title th:text="#{appliance.header.list}">Appliances List</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Title</title>
 </head>
-<body>
-<header>
-    <div th:insert="~{menunavy::navy}"></div>
-</header>
-<main>
-    <h1 th:text="#{appliance.header.list}">Appliances list</h1>
-    <table class="table table-hover">
-        <thead>
-        <tr class="table-dark">
-            <th th:text="#{object.appliance.id}"></th>
-            <th th:text="#{object.appliance.name}"></th>
-            <th th:text="#{object.appliance.category}"></th>
-            <th th:text="#{object.appliance.model}"></th>
-            <th th:text="#{object.appliance.manufacturer}"></th>
-            <th th:text="#{object.appliance.powerType}"></th>
-            <th th:text="#{object.appliance.characteristic}"></th>
-            <th th:text="#{object.appliance.description}"></th>
-            <th th:text="#{object.appliance.power}"></th>
-            <th>Price</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="appliance: ${appliances}">
-            <td><span class="float-end" th:text="${appliance.id}"/></td>
-            <td th:text="${appliance.name}"/>
-            <td><span class="float-end" th:text="${appliance.category}"/></td>
-            <td th:text="${appliance.model}"/>
-            <td><span class="float-end" th:text="${appliance.manufacturer.getName()}"/></td>
-            <td th:text="${appliance.powerType}"/>
-            <td th:text="${appliance.characteristic}"/>
-            <td th:text="${appliance.description}"/>
-            <td><span class="float-end" th:text="${appliance.power}"/></td>
-            <td><span class="float-end" th:text="${appliance.price}"/></td>
-        </tr>
+<body class="bg-light d-flex flex-column" style="min-height: 100vh;">
 
-        </tbody>
-    </table>
-    <a th:href="@{appliances/add}" class="btn btn-primary" th:text="#{appliance.btn.new}">New appliance</a>
-</main>
-<div th:insert="~{footer::footer}"></div>
+<div class="container-fluid d-flex flex-grow-1 align-items-center justify-content-center my-5 px-3 px-md-5">
+
+    <div class="card shadow-sm p-4" style="width: 100%; max-width: 1400px; border-radius: 10px; background-color: white;">
+
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom" style="font-size: 0.85rem;">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <a th:href="@{/manufacturers(lang=${#locale.language})}" class="text-decoration-none text-muted me-2 fw-semibold" th:text="#{manufacturers.menu.name}">Manufacturers</a>
+                <span class="text-muted">|</span>
+                <a th:href="@{/appliances(lang=${#locale.language})}" class="text-decoration-none fw-bold text-dark mx-2" th:text="#{appliance.header.list}">Appliances</a>
+                <span class="text-muted">|</span>
+
+                <a sec:authorize="!isAuthenticated()" href="#" data-bs-toggle="modal" data-bs-target="#loginPromptModal" class="text-decoration-none text-muted mx-2 fw-semibold" th:text="#{order.menu.name}">Orders</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/orders(lang=${#locale.language})}" class="text-decoration-none text-muted mx-2 fw-semibold" th:text="#{order.menu.name}">Orders</a>
+
+                <th:block sec:authorize="hasRole('ROLE_EMPLOYEE')">
+                    <span class="text-muted">|</span>
+                    <a th:href="@{/clients(lang=${#locale.language})}" class="text-decoration-none text-muted mx-2 fw-semibold" th:text="#{clients.menu.name}">Clients</a>
+                    <span class="text-muted">|</span>
+                    <a th:href="@{/employees(lang=${#locale.language})}" class="text-decoration-none text-muted ms-2 fw-semibold" th:text="#{employees.menu.name}">Employees</a>
+                </th:block>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <div>
+                    <a th:href="@{/appliances(lang='uk', search=${param.search})}" class="text-decoration-none me-1" th:classappend="${#locale.language == 'uk'} ? 'fw-bold text-dark' : 'text-muted'">UA</a>
+                    <span class="text-muted">|</span>
+                    <a th:href="@{/appliances(lang='en', search=${param.search})}" class="text-decoration-none ms-1" th:classappend="${#locale.language == 'en'} ? 'fw-bold text-dark' : 'text-muted'">EN</a>
+                </div>
+                <span class="text-muted">|</span>
+                <div sec:authorize="!isAuthenticated()" class="d-flex gap-2">
+                    <a th:href="@{/login(lang=${#locale.language})}" class="fw-bold text-decoration-none text-primary" th:text="#{login.title}">Sign In</a>
+                    <a th:href="@{/register(lang=${#locale.language})}" class="fw-bold text-decoration-none text-success" th:text="#{client.btn.new}">Register</a>
+                </div>
+
+                <div sec:authorize="isAuthenticated()" class="d-flex align-items-center gap-2">
+                    <span class="text-muted">
+                        <a href="#" data-bs-toggle="modal" data-bs-target="#profileModal" class="fw-bold text-decoration-none text-dark me-1 border-bottom border-secondary">
+                            <span sec:authentication="name">Username</span>
+                        </a>
+                        <span class="badge bg-danger ms-1" th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}">Employee</span>
+                        <span class="badge bg-success ms-1" th:if="${#strings.contains(#authentication.authorities, 'ROLE_CLIENT')}">Client</span>
+                    </span>
+                    <form th:action="@{/logout(lang=${#locale.language})}" method="post" class="m-0 d-inline">
+                        <button type="submit" class="btn btn-link btn-sm text-danger fw-bold p-0 ms-2 text-decoration-none" th:text="#{login.log-out}" style="font-size: 0.85rem;">Log Out</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="m-0 fw-bold text-dark" th:text="#{appliance.header.list}">Appliances List</h2>
+            <a th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}"
+               th:href="@{/appliances/add(lang=${#locale.language})}" class="btn btn-primary" th:text="#{appliance.btn.new}">New Appliance</a>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <form th:action="@{/appliances}" method="get" class="d-flex gap-2">
+                    <input type="hidden" name="lang" th:value="${#locale.language}" />
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="search" th:value="${param.search}" class="form-control shadow-none"
+                               th:placeholder="#{appliance.search.placeholder}" />
+                        <button type="submit" class="btn btn-primary" th:text="#{appliance.btn.search}">Search</button>
+                        <a th:if="${param.search != null and !#strings.isEmpty(param.search)}" th:href="@{/appliances(lang=${#locale.language})}" class="btn btn-outline-secondary d-flex align-items-center justify-content-center px-3">✕</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size: 0.95rem;">
+                <thead>
+                <tr class="table-light text-secondary">
+                    <th th:text="#{object.appliance.id}">ID</th>
+                    <th th:text="#{object.appliance.name}">Name</th>
+                    <th th:text="#{object.appliance.manufacturer}">Manufacturer</th>
+                    <th>Price</th>
+                    <th th:text="#{object.appliance.category}">Category</th>
+                    <th th:text="#{object.appliance.model}">Model</th>
+                    <th th:text="#{object.appliance.powerType}">Power Type</th>
+                    <th th:text="#{object.appliance.characteristic}">Char-cs</th>
+                    <th th:text="#{object.appliance.description}">Description</th>
+                    <th th:text="#{object.appliance.power}">Power</th>
+                    <th th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(appliances)}">
+                    <td th:colspan="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE') ? 11 : 10}" class="text-center text-muted py-4">
+                        No appliances found.
+                    </td>
+                </tr>
+                <tr th:each="appliance: ${appliances}">
+                    <td class="fw-bold text-muted" th:text="${appliance.id}"></td>
+                    <td th:text="${appliance.name}" class="fw-semibold text-dark"></td>
+                    <td th:text="${appliance.manufacturer.name}"></td>
+                    <td class="text-success fw-bold" th:text="${appliance.price}"></td>
+                    <td th:text="${appliance.category}"></td>
+                    <td th:text="${appliance.model}"></td>
+                    <td th:text="${appliance.powerType}"></td>
+                    <td th:text="${appliance.characteristic}"></td>
+                    <td th:text="${appliance.description}"></td>
+                    <td th:text="${appliance.power}"></td>
+
+                    <td th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}">
+                        <div class="d-flex gap-1">
+                            <a th:href="@{/appliances/{id}/edit(id=${appliance.id}, lang=${#locale.language})}"
+                               class="btn btn-sm btn-outline-primary"
+                               th:text="#{appliance.btn.edit}">
+                                Edit
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deleteConfirmModal"
+                                    th:data-id="${appliance.id}"
+                                    th:data-name="${appliance.name}"
+                                    th:text="#{appliance.btn.delete}">
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div sec:authorize="isAuthenticated()" class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 450px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" th:text="#{profile.title}">User Profile</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-close="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-3" style="font-size: 0.95rem;">
+                <div class="d-flex flex-column align-items-center mb-3">
+                    <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold mb-2" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                        <span th:text="${#strings.substring(#authentication.name, 0, 1).toUpperCase()}">U</span>
+                    </div>
+                    <h4 class="fw-bold text-dark m-0" sec:authentication="name">Username</h4>
+                </div>
+                <hr class="text-muted">
+                <p class="text-muted text-center" th:text="#{profile.info.message}">Here you can manage your account settings.</p>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal" th:text="#{appliance.btn.cancel}">Close</button>
+
+                <a th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}"
+                   th:href="@{/employees/edit(lang=${#locale.language})}"
+                   class="btn btn-sm btn-outline-primary flex-grow-1" th:text="#{appliance.btn.edit}">Edit Employee Profile</a>
+
+                <a th:if="${#strings.contains(#authentication.authorities, 'ROLE_CLIENT')}"
+                   th:href="@{/clients/edit(lang=${#locale.language})}"
+                   class="btn btn-sm btn-outline-primary flex-grow-1" th:text="#{appliance.btn.edit}">Edit Client Profile</a>
+
+                <button type="button" class="btn btn-sm btn-danger flex-grow-1" data-bs-toggle="modal" data-bs-target="#deleteProfileConfirmModal" th:text="#{appliance.btn.delete}">Delete Account</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div sec:authorize="isAuthenticated()" class="modal fade" id="deleteProfileConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" th:text="#{profile.delete.confirm.title}">Delete Account?</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-close="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted" style="font-size: 0.95rem;">
+                <span th:text="#{profile.delete.confirm.message}">Are you sure you want to permanently delete your account, </span>
+                <strong class="text-dark" sec:authentication="name">Username</strong>?
+                <br><span class="text-danger fw-semibold" th:text="#{appliance.delete.confirm.warning}">This action cannot be undone.</span>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-toggle="modal" data-bs-target="#profileModal" th:text="#{appliance.btn.cancel}">Back</button>
+
+                <form th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}"
+                      th:action="@{/employees/delete(lang=${#locale.language})}" method="post" class="m-0 flex-grow-1">
+                    <button type="submit" class="btn btn-sm btn-danger w-100" th:text="#{appliance.btn.delete}">Confirm Delete</button>
+                </form>
+
+                <form th:if="${#strings.contains(#authentication.authorities, 'ROLE_CLIENT')}"
+                      th:action="@{/clients/delete(lang=${#locale.language})}" method="post" class="m-0 flex-grow-1">
+                    <button type="submit" class="btn btn-sm btn-danger w-100" th:text="#{appliance.btn.delete}">Confirm Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:if="${#strings.contains(#authentication.authorities, 'ROLE_EMPLOYEE')}"
+     class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" th:text="#{appliance.delete.confirm.title}">Confirm Delete</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-close="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted" style="font-size: 0.95rem;">
+                <span th:text="#{appliance.delete.confirm.message}">Are you sure you want to delete</span>
+                <strong id="deleteApplianceName" class="text-dark">this appliance</strong>?
+                <span th:text="#{appliance.delete.confirm.warning}">This action cannot be undone.</span>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal" th:text="#{appliance.btn.cancel}">Cancel</button>
+                <form id="deleteForm" method="post" class="m-0 flex-grow-1">
+                    <button type="submit" class="btn btn-sm btn-danger w-100" th:text="#{appliance.btn.delete}">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="loginPromptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" th:text="#{appliance.auth}">Authentication Required</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" th:aria-label="#{appliance.close}"></button>
+            </div>
+            <div class="modal-body text-muted" style="font-size: 0.95rem;" th:text="#{appliance.login.prompt}">
+                To view or place orders, you must be logged in to your client account. Would you like to sign in now?
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal" th:text="#{appliance.cancel}">Cancel</button>
+                <a th:href="@{/login(lang=${#locale.language})}" class="btn btn-sm btn-primary flex-grow-1" th:text="#{appliance.go.to.login}">Go to Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script sec:authorize="hasRole('ROLE_EMPLOYEE')" th:inline="javascript">
+    const deleteModal = document.getElementById('deleteConfirmModal');
+    if (deleteModal) {
+        deleteModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const applianceId = button.getAttribute('data-id');
+            const applianceName = button.getAttribute('data-name');
+
+            const currentLang = /*[[${#locale.language}]]*/ 'en';
+
+            document.getElementById('deleteApplianceName').textContent = applianceName;
+            document.getElementById('deleteForm').action = `/appliances/delete/${applianceId}?lang=${currentLang}`;
+        });
+    }
+</script>
+
 </body>
 </html>

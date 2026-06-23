@@ -1,33 +1,138 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <!-- Latest compiled and minified CSS -->
+    <meta charset="UTF-8">
+    <title th:text="#{manufacturer.header.list}">Manufacturers List</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Manufacturers list</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link th:href="@{/styles/css/main.css}" rel="stylesheet"/>
 </head>
-<body>
-<div th:insert="~{menunavy::navy}"></div>
-<h1 th:text="#{manufacturer.header.list}"></h1>
-<table class="table table-hover">
-    <thead>
-    <tr class="table-dark">
-        <th th:text="#{object.manufacturer.id}">ID</th>
-        <th th:text="#{object.manufacturer.name}">Name</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="manufacturer: ${manufacturers}">
-        <td th:text="${manufacturer.id}"/>
-        <td th:text="${manufacturer.name}"/>
-    </tr>
+<body class="bg-light d-flex flex-column" style="min-height: 100vh;">
 
-    </tbody>
-</table>
-<a th:href="@{manufacturers/add}" class="btn btn-primary" th:text="#{manufacturer.btn.new}"></a>
-<div th:insert="~{footer::footer}"></div>
+<div class="container-fluid d-flex flex-grow-1 align-items-center justify-content-center my-5 px-3 px-md-5">
+    <div class="card shadow-sm p-4" style="width: 100%; max-width: 1000px; border-radius: 10px; background-color: white;">
+
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+            <h2 class="m-0 fw-bold text-dark" th:text="#{manufacturer.header.list}">Manufacturers List</h2>
+            <a sec:authorize="hasAnyRole('EMPLOYEE', 'ROLE_EMPLOYEE')"
+               th:href="@{/manufacturers/add(lang=${#locale.language})}"
+               class="btn btn-primary"
+               th:text="#{manufacturer.btn.new}">New manufacturer</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" style="font-size: 0.95rem;">
+                <thead>
+                <tr class="table-light text-secondary">
+                    <th style="width: 15%;" th:text="#{object.manufacturer.id}">ID</th>
+                    <th th:text="#{object.manufacturer.name}">Name</th>
+                    <th sec:authorize="hasAnyRole('EMPLOYEE', 'ROLE_EMPLOYEE')" class="text-center" style="width: 20%;" th:text="#{appliance.header.operation}">Operation</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(manufacturers)}">
+                    <td colspan="3" class="text-center text-muted py-4">No manufacturers found.</td>
+                </tr>
+                <tr th:each="manufacturer: ${manufacturers}">
+                    <td class="fw-bold text-muted" th:text="${manufacturer.id}"></td>
+                    <td>
+                        <a th:href="@{/appliances(search=${manufacturer.name}, lang=${#locale.language})}"
+                           class="text-decoration-none fw-semibold text-primary-hover text-dark">
+                            <span th:text="${manufacturer.name}"></span>
+                        </a>
+                    </td>
+                    <td sec:authorize="hasAnyRole('EMPLOYEE', 'ROLE_EMPLOYEE')" class="text-center">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger px-3"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteManufacturerModal"
+                                th:data-id="${manufacturer.id}"
+                                th:data-name="${manufacturer.name}">
+                            <i class="fa fa-minus me-1"></i> <span th:text="#{appliance.btn.delete}">Delete</span>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-3">
+            <a th:href="@{/appliances(lang=${#locale.language})}" class="btn btn-outline-secondary" th:text="#{appliance.btn.cancel}">Back to Appliances</a>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteManufacturerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" th:text="#{manufacturer.delete.confirm.title}">Confirm Delete</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-close="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted" style="font-size: 0.95rem;">
+                <span th:text="#{manufacturer.delete.confirm.message}">Are you sure you want to delete manufacturer</span>
+                <strong id="deleteManufacturerName" class="text-dark"></strong>?
+                <br><span class="small text-danger" th:text="#{manufacturer.delete.confirm.warning}">This action cannot be undone.</span>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal" th:text="#{appliance.btn.cancel}">Cancel</button>
+                <form id="deleteManufacturerForm" method="get" class="m-0 flex-grow-1">
+                    <input type="hidden" name="lang" th:value="${#locale.language}"/>
+                    <button type="submit" class="btn btn-sm btn-danger w-100" th:text="#{appliance.btn.delete}">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="errorDeleteManufacturerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content" style="border-radius: 10px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            <div class="modal-header border-0 pb-0 justify-content-center pt-4">
+                <div class="text-danger bg-danger bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                    <i class="fa fa-exclamation-triangle" style="font-size: 1.8rem;"></i>
+                </div>
+            </div>
+            <div class="modal-body text-center pt-3 pb-4">
+                <h5 class="fw-bold text-dark mb-2" th:text="#{manufacturer.delete.error.title}">Deletion Denied</h5>
+                <p class="text-muted small px-3 m-0" th:text="#{manufacturer.delete.error.message}">
+                    Cannot delete this manufacturer because it has assigned appliances in the catalog.
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-0 justify-content-center pb-4">
+                <button type="button" class="btn btn-sm btn-secondary px-4 fw-semibold" data-bs-dismiss="modal" th:text="#{appliance.btn.cancel}">Understand</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    // Скрипт динамічного підставлення URL видалення
+    const deleteManufacturerModal = document.getElementById('deleteManufacturerModal');
+    if (deleteManufacturerModal) {
+        deleteManufacturerModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const id = button.getAttribute('data-id');
+            const name = button.getAttribute('data-name');
+
+            document.getElementById('deleteManufacturerName').textContent = name;
+            document.getElementById('deleteManufacturerForm').action = `/manufacturers/${id}/delete`;
+        });
+    }
+
+    // Відловлювання помилки з URL про наявність товарів
+    document.addEventListener("DOMContentLoaded", function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('error') === 'has-appliances') {
+            const errorModal = new bootstrap.Modal(document.getElementById('errorDeleteManufacturerModal'));
+            errorModal.show();
+
+            urlParams.delete('error');
+            const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+            window.history.replaceState({}, document.title, newUrl);
+        }
+    });
+</script>
 </body>
 </html>

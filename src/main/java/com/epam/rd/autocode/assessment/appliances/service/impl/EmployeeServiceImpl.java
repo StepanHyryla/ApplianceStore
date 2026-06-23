@@ -32,7 +32,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public List<Employee> getAll() {
 
-        entityManager.clear();
         return employeeRepository.findAll();
     }
 
@@ -44,26 +43,31 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Loggable
     @Override
     @Transactional
-    public Employee save(Employee employee) {
+    public Employee update(Employee employee) {
 
-        if (employee.getId() == null) {
-            Long maxId = (Long) entityManager
-                    .createNativeQuery("SELECT COALESCE(MAX(id), 0) FROM employee")
-                    .getSingleResult();
-            employee.setId(maxId + 1);
+
+        if (employee.getPassword() != null
+                && !employee.getPassword().startsWith("$2a$")
+                && !employee.getPassword().startsWith("$2b$")) {
+            employee.setPassword(passwordEncoder.encode(employee.getPassword()));
         }
 
-        entityManager.createNativeQuery(
-                "INSERT INTO employee (id, name, email, password, department)" +
-                        "VALUES (?,?,?,?,?)")
-                .setParameter(1, employee.getId())
-                .setParameter(2, employee.getName())
-                .setParameter(3, employee.getEmail())
-                .setParameter(4, employee.getPassword())
-                .setParameter(5, employee.getDepartment())
-                .executeUpdate();
+        return employeeRepository.save(employee);
+    }
 
-        return employee;
+
+
+    @Loggable
+    @Override
+    @Transactional
+    public Employee save(Employee employee) {
+
+        if (employee.getId() == null && employee.getPassword() != null) {
+
+            employee.setPassword(passwordEncoder.encode(employee.getPassword()));
+        }
+
+        return employeeRepository.save(employee);
     }
 
     @Override

@@ -2,40 +2,88 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <!-- Latest compiled and minified CSS -->
+    <title th:text="#{client.btn.new}">New Client</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>New client</title>
 </head>
-<body>
-<div th:insert="~{menunavy::navy}"></div>
-<h1 th:text="#{client.btn.new}"></h1>
-<form action="#" th:action="@{add-client}" th:object="${client}" method="post">
-    <p>
-        <p th:if="${#fields.hasErrors('name')}" class="text-danger" th:text="#{user.name.is.mandatory}"></p>
-        <span th:text="#{object.user.name}">
-        </span> <input type="text" th:field="*{name}"/>
-    </p>
-    <p>
-        <p th:if="${#fields.hasErrors('email')}" class="text-danger" th:text="#{user.email.is.correctly}"></p>
-        <p th:if="${#fields.hasErrors('email')}" class="text-danger" th:text="#{user.email.is.blank}"></p>
-        <span th:text="#{object.user.email}"></span>
-        <input type="text" th:field="*{email}"/>
-    </p>
-    <p>
-        <p th:if="${#fields.hasErrors('password')}" class="text-danger" th:text="#{user.password.is.correctly}">Invalid password</p>
-        <span th:text="#{object.user.password}"></span>
-        <input type="text" th:field="*{password}"/>
-    </p>
-    <p>
-        <p th:if="${#fields.hasErrors('card')}" class="text-danger">Invalid card</p>
-        <span th:text="#{object.client.card}"></span>
-        <input type="text" th:field="*{card}"/>
-    </p>
-    <p><input type="submit" value="Submit"/> <input type="reset" value="Reset"/></p>
-</form>
-<div th:insert="~{footer::footer}"></div>
+<body class="bg-light d-flex flex-column" style="min-height: 100vh;">
+
+<div class="container d-flex flex-grow-1 align-items-center justify-content-center my-5">
+
+    <div class="card shadow-sm p-4" style="width: 100%; max-width: 450px; border-radius: 10px; background-color: white;">
+
+        <div class="d-flex justify-content-end mb-2" style="font-size: 0.85rem;">
+            <a th:href="@{/register(lang='uk')}" class="text-decoration-none me-2" th:classappend="${#locale.language == 'uk'} ? 'fw-bold text-dark' : 'text-muted'">UA</a>
+            <span class="text-muted">|</span>
+            <a th:href="@{/register(lang='en')}" class="text-decoration-none ms-2" th:classappend="${#locale.language == 'en'} ? 'fw-bold text-dark' : 'text-muted'">EN</a>
+        </div>
+
+        <h2 class="text-center mb-4" th:text="#{client.btn.new}">Create Account</h2>
+
+        <form action="#" th:action="@{/register}" th:object="${client}" method="post">
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" th:text="#{object.user.name}">Name</label>
+                <input type="text" th:field="*{name}" class="form-control" placeholder="John Doe"
+                       required
+                       th:oninvalid="this.setCustomValidity([[#{user.name.is.mandatory}]])"
+                       oninput="this.setCustomValidity('')" />
+
+                <div th:if="${#fields.hasErrors('name')}" class="form-text text-danger small d-block mt-1">
+                    <div th:each="err : ${#fields.errors('name')}" th:text="${err}">Name error</div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" th:text="#{object.user.email}">Email</label>
+                <input type="email" th:field="*{email}" class="form-control" autocomplete="new-password" placeholder="name@email.com"
+                       required
+                       th:oninvalid="this.value == '' ? this.setCustomValidity([[#{user.email.is.blank}]]) : this.setCustomValidity([[#{user.email.is.incorrectly}]])"
+                       oninput="this.setCustomValidity('')" />
+
+                <div th:if="${#fields.hasErrors('email')}" class="form-text text-danger small d-block mt-1">
+                    <div th:each="err : ${#fields.errors('email')}" th:text="${err}">Email error</div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" th:text="#{object.user.password}">Password</label>
+                <input type="password" th:field="*{password}" class="form-control" autocomplete="new-password" placeholder="••••••••"
+                       required
+                       th:oninvalid="this.setCustomValidity([[#{user.password.is.correctly}]])"
+                       oninput="this.setCustomValidity('')" />
+
+                <div th:if="${#fields.hasErrors('password')}" class="form-text text-danger small d-block mt-1">
+                    <div th:each="err : ${#fields.errors('password')}" th:text="${err}">Password error</div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" th:text="#{object.client.card}">Card</label>
+                <input type="text" th:field="*{card}" class="form-control" placeholder="4441 •••• •••• ••••"
+                       required
+                       th:oninvalid="this.setCustomValidity([[#{user.card.is.correctly}]])"
+                       oninput="this.setCustomValidity('')" />
+
+                <div th:if="${#fields.hasErrors('card')}" class="form-text text-danger small d-block mt-1">
+                    <div th:each="err : ${#fields.errors('card')}" th:text="${err}">Card error</div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary flex-grow-1" th:text="#{client.btn.new}">Submit</button>
+                <button type="reset" class="btn btn-outline-secondary" value="Reset" onclick="window.location.reload();">Reset</button>
+            </div>
+        </form>
+
+        <hr class="text-muted my-4">
+
+        <div class="text-center" style="font-size: 0.95rem;">
+            <span class="text-muted" th:text="#{login.title.have-account}">Already have an account?</span>
+            <a th:href="@{/login}" class="fw-bold text-decoration-none" th:text="#{login.title}">Sign In</a>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

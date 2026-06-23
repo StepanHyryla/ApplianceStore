@@ -2,41 +2,67 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <!-- Latest compiled and minified CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Manufacturers list</title>
+    <title th:text="#{order.form.title}">Edit Order</title>
 </head>
 <body>
-<div th:insert="~{menunavy::navy}"></div>
-<h1 th:text="#{orders.btn.new}"></h1>
-<form action="#" th:action="@{add-order}" th:object="${order}" method="post">
-    <p><span th:text="#{object.order.id}"></span> <input type="text" th:field="*{id}"/></p>
-    <p>
-        <!--        <p th:if="${#fields.hasErrors('powerType')}" class="text-danger">Invalid power type</p>-->
-        <span th:text="#{object.order.client}"></span>
 
-        <select th:field="*{client}">
-            <option th:each="client : ${clients}" th:value="${client.id}" th:text="${client.name}"></option>
-        </select>
-    </p>
-    <p>
-        <!--        <p th:if="${#fields.hasErrors('powerType')}" class="text-danger">Invalid power type</p>-->
-        <span th:text="#{object.order.employee}"></span>
+<div class="container mt-4">
+    <h1 th:text="#{orders.btn.new}">Edit Order</h1>
 
-        <select th:field="*{employee}">
-            <option th:each="employee : ${employees}" th:value="${employee.id}" th:text="${employee.name}"></option>
-        </select>
-    </p>
+    <form action="#" th:action="@{/orders/{id}/add-into-order(id=${order.id})}" th:object="${order}" method="post">
 
-    <div class="btn-group">
-        <button type="submit" class="btn btn-primary">Create</button>
-        <input type="reset" class="btn btn-secondary" value="Reset"/>
-    </div>
-</form>
+        <p>
+            <span th:text="#{object.order.id}">Order ID:</span>
+            <input type="text" th:field="*{id}" class="form-control" readonly/>
+        </p>
 
-<div th:insert="~{footer::footer}"></div>
+        <p>
+            <span th:text="#{object.order.client}">Client:</span>
+            <select th:field="*{client.id}" class="form-select">
+                <option th:if="${order.client != null}"
+                        th:value="${order.client.id}"
+                        th:text="${order.client.name}"
+                        selected></option>
+            </select>
+        </p>
+
+        <p>
+            <span th:text="#{object.order.employee}">Employee:</span>
+            <select th:field="*{employee.id}" class="form-select">
+                <option th:if="${order.employee != null}"
+                        th:value="${order.employee.id}"
+                        th:text="${order.employee.name}"
+                        selected></option>
+            </select>
+        </p>
+
+        <div th:if="${rows != null and !rows.isEmpty()}" class="mt-4">
+            <h3 th:text="#{order.edit.items.title}">Order Items</h3>
+            <table class="table table-striped">
+                <thead>
+                <tr>
+                    <th th:text="#{order.table.appliance}">Appliance</th>
+                    <th th:text="#{order.table.number}">Quantity</th>
+                    <th th:text="#{order.table.price}">Amount</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${rows}">
+                    <td th:text="${row.appliance.name}">Appliance</td>
+                    <td th:text="${row.number}">1</td>
+                    <td th:text="${row.amount}">0.00</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="btn-group mt-3">
+            <a th:href="@{/orders/{id}/choice-appliance(id=${order.id})}" class="btn btn-success" th:text="#{order.button.add-appliance}">Add Appliance</a>
+            <a th:href="@{/orders}" class="btn btn-secondary" th:text="#{order.button.back}">Back to List</a>
+        </div>
+    </form>
+</div>
 </body>
 </html>

@@ -2,47 +2,114 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <!-- Latest compiled and minified CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Latest compiled JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <title>Manufacturers list</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title th:text="#{order.edit.title}">Edit Order</title>
 </head>
 <body>
-<div th:insert="~{menunavy::navy}"></div>
-<h1>Edit order</h1>
 
-<div th:object="${order}">
-    <p><span th:text="#{object.order.id}"></span> <input type="text" th:field="*{id}" disabled/></p>
-    <p><span th:text="#{object.order.client}"></span> <input type="text" th:field="*{client.name}" disabled/></p>
-    <p><span th:text="#{object.order.employee}"></span> <input type="text" th:field="*{employee.name}" disabled/></p>
-    <table class="table table-hover">
+<div class="container mt-4" th:object="${order}">
+    <h1 class="mb-4" th:text="#{order.edit.header}">Edit Order</h1>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label class="form-label fw-bold" th:text="#{object.order.id}">Order ID</label>
+            <input type="text" th:value="*{id}" class="form-control" disabled/>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-bold" th:text="#{object.order.client}">Client</label>
+            <input type="text" th:value="*{client != null ? client.name : ''}" class="form-control" disabled/>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-bold" th:text="#{object.order.employee}">Employee</label>
+            <input type="text" th:value="*{employee != null ? employee.name : ''}" class="form-control" disabled/>
+        </div>
+    </div>
+
+    <h3 class="mt-4 mb-3" th:text="#{order.edit.items.title}">Order Items</h3>
+    <table class="table table-hover table-striped align-middle">
         <thead>
         <tr class="table-dark">
-            <th th:text="id"></th>
-            <th th:text="Appliance"></th>
-            <th th:text="Number"></th>
-            <th th:text="Price"></th>
+            <th th:text="#{order.table.id}">ID</th>
+            <th th:text="#{order.table.appliance}">Appliance</th>
+            <th th:text="#{order.table.number}">Number</th>
+            <th th:text="#{order.table.price}">Price</th>
+            <th class="text-center" th:text="#{order.table.actions}">Actions</th>
         </tr>
         </thead>
         <tbody>
-        <tr th:each="row: ${rows}">
-            <td th:text="${row.id}"/>
-            <td th:text="${row.appliance.name}"/>
-            <td th:text="${row.number}"/>
-            <td th:text="${row.amount}"/>
+        <tr th:if="${rows == null or rows.isEmpty()}">
+            <td colspan="5" class="text-center text-muted py-3" th:text="#{order.table.empty}">No appliances added to this order yet.</td>
+        </tr>
+        <tr th:each="row : ${rows}">
+            <td th:text="${row.id}">1</td>
+            <td th:text="${row.appliance.name}">Appliance Name</td>
+            <td th:text="${row.number}">1</td>
+            <td th:text="${row.amount}">0.00</td>
+            <td class="text-center">
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#deleteItemModal"
+                        th:data-order-id="${order.id}"
+                        th:data-row-id="${row.id}"
+                        th:data-name="${row.appliance.name}">
+                    <i class="fa fa-trash"></i> <span th:text="' ' + #{order.action.delete}">Delete</span>
+                </button>
+            </td>
         </tr>
         </tbody>
     </table>
-    <div>
-        <a th:href="@{choice-appliance}">Add
-            <i class="fa fa-plus-square-o"></i>
+
+    <div class="mt-4 d-flex gap-2">
+        <a th:href="@{/orders/{id}/choice-appliance(id=*{id})}" class="btn btn-primary">
+            <i class="fa fa-plus-square-o me-1"></i> <span th:text="#{order.button.add-appliance}">Add Appliance</span>
         </a>
+        <a th:href="@{/orders}" class="btn btn-secondary" th:text="#{order.button.back}">Back to Orders</a>
     </div>
 </div>
 
+<div class="modal fade" id="deleteItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content" style="border-radius: 10px; border: none;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" th:text="#{order.delete.confirm.title}">Confirm Delete</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-muted" style="font-size: 0.95rem;">
+                <span th:text="#{order.delete.confirm.message}">Are you sure you want to remove</span>
+                <strong id="deleteItemName" class="text-dark"></strong>
+                <span th:text="#{order.delete.confirm.from-order}">from this order?</span>
+            </div>
+            <div class="modal-footer border-0 pt-0 d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" data-bs-dismiss="modal" th:text="#{appliance.btn.cancel}">Cancel</button>
+                <form id="deleteItemForm" method="get" class="m-0 flex-grow-1">
+                    <button type="submit" class="btn btn-sm btn-danger w-100" th:text="#{order.action.delete}">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
-<div th:insert="~{footer::footer}"></div>
+<script th:inline="javascript">
+    const deleteItemModal = document.getElementById('deleteItemModal');
+    if (deleteItemModal) {
+        deleteItemModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const orderId = button.getAttribute('data-order-id');
+            const rowId = button.getAttribute('data-row-id');
+            const itemName = button.getAttribute('data-name');
+            const currentLang = /*[[${#locale.language}]]*/ 'en';
+
+            // Підставляємо назву техніки в текст
+            document.getElementById('deleteItemName').textContent = itemName;
+
+            // Формуємо action для форми (додаємо мову, щоб зберігати локалізацію)
+            document.getElementById('deleteItemForm').action = `/orders/${orderId}/delete-row/${rowId}?lang=${currentLang}`;
+        });
+    }
+</script>
+
 </body>
 </html>
