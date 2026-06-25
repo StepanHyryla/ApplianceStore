@@ -80,7 +80,7 @@ class OrderServiceImplTest {
     void testCreate_WhenApprovedIsNull_SetsApprovedToFalseAndSaves() {
 
         Orders inputOrder = new Orders();
-        inputOrder.setApproved(null); // приходить як null
+        inputOrder.setApproved(null);
 
         when(ordersRepository.save(any(Orders.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -95,7 +95,7 @@ class OrderServiceImplTest {
     void testCreate_WhenApprovedIsNotNull_KeepsOriginalValueAndSaves() {
 
         Orders inputOrder = new Orders();
-        inputOrder.setApproved(true); // вже встановлено значення true
+        inputOrder.setApproved(true);
 
         when(ordersRepository.save(any(Orders.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

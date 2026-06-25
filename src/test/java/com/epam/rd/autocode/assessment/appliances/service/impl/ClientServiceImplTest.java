@@ -101,7 +101,7 @@ class ClientServiceImplTest {
     void testSave_NewClientWithPassword_EncodesPasswordAndSaves() {
 
         Client newClient = new Client();
-        newClient.setId(null); // Новий клієнт
+        newClient.setId(null);
         newClient.setPassword(rawPassword);
 
         when(passwordEncoder.encode(rawPassword)).thenReturn(encodedPassword);

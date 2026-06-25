@@ -1,11 +1,12 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
-import com.epam.rd.autocode.assessment.appliances.model.Appliance;
+import com.epam.rd.autocode.assessment.appliances.dto.ManufacturerDto;
 import com.epam.rd.autocode.assessment.appliances.model.Manufacturer;
 import com.epam.rd.autocode.assessment.appliances.service.ApplianceService;
 import com.epam.rd.autocode.assessment.appliances.service.ManufacturerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -18,13 +19,14 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(controllers = ManufacturerController.class)
+@WebMvcTest(ManufacturerController.class)
 @WithMockUser
 class ManufacturerControllerTest {
 
@@ -37,33 +39,42 @@ class ManufacturerControllerTest {
     @MockBean
     private ApplianceService applianceService;
 
+    @MockBean
+    private ModelMapper modelMapper;
+
     private Manufacturer manufacturer;
-    private final Long manufacturerId = 1L;
+    private ManufacturerDto manufacturerDto;
 
     @BeforeEach
     void setUp() {
         manufacturer = new Manufacturer();
-        manufacturer.setId(manufacturerId);
-        manufacturer.setName("Samsung");
+        manufacturer.setId(1L);
+        manufacturer.setName("LG");
+
+        manufacturerDto = new ManufacturerDto();
+        manufacturerDto.setId(1L);
+        manufacturerDto.setName("LG");
     }
 
     @Test
-    void testGetAllManufacturers() throws Exception {
+    void getAllManufacturers_ShouldReturnListViewWithPagination() throws Exception {
+        when(manufacturerService.getAll()).thenReturn(List.of(manufacturer));
+        when(modelMapper.map(any(Manufacturer.class), eq(ManufacturerDto.class))).thenReturn(manufacturerDto);
 
-        List<Manufacturer> manufacturers = List.of(manufacturer);
-        when(manufacturerService.getAll()).thenReturn(manufacturers);
-
-        mockMvc.perform(get("/manufacturers"))
+        mockMvc.perform(get("/manufacturers")
+                        .param("page", "0")
+                        .param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("manufacture/manufacturers"))
-                .andExpect(model().attribute("manufacturers", manufacturers));
+                .andExpect(model().attributeExists("manufacturers", "currentPage", "totalPages", "totalItems"))
+                .andExpect(model().attribute("currentPage", 0))
+                .andExpect(model().attribute("totalItems", 1L));
 
         verify(manufacturerService, times(1)).getAll();
     }
 
     @Test
-    void testAddManufacturerForm() throws Exception {
-
+    void addManufacturerForm_ShouldReturnNewManufacturerView() throws Exception {
         mockMvc.perform(get("/manufacturers/add"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("manufacture/newManufacturer"))
@@ -71,39 +82,36 @@ class ManufacturerControllerTest {
     }
 
     @Test
-    void testSaveManufacturer_WithValidAndNewName_RedirectsToManufacturers() throws Exception {
-
-        when(manufacturerService.existsByName("Samsung")).thenReturn(false);
+    void saveManufacturer_ValidDto_ShouldRedirectToManufacturers() throws Exception {
+        when(manufacturerService.existsByName("LG")).thenReturn(false);
+        when(modelMapper.map(any(ManufacturerDto.class), eq(Manufacturer.class))).thenReturn(manufacturer);
 
         mockMvc.perform(post("/manufacturers/add-manufacturer")
                         .with(csrf())
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("name", "Samsung"))
+                        .flashAttr("manufacturer", manufacturerDto)
+                        .param("lang", "en"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/manufacturers"));
+                .andExpect(redirectedUrl("/manufacturers?lang=en"));
 
         verify(manufacturerService, times(1)).save(any(Manufacturer.class));
     }
 
     @Test
-    void testSaveManufacturer_WithDuplicateName_ReturnsFormWithErrors() throws Exception {
-
-        when(manufacturerService.existsByName("Samsung")).thenReturn(true);
+    void saveManufacturer_DuplicateName_ShouldReturnFormWithErrors() throws Exception {
+        when(manufacturerService.existsByName("LG")).thenReturn(true);
 
         mockMvc.perform(post("/manufacturers/add-manufacturer")
                         .with(csrf())
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("name", "Samsung"))
+                        .flashAttr("manufacturer", manufacturerDto))
                 .andExpect(status().isOk())
                 .andExpect(view().name("manufacture/newManufacturer"))
                 .andExpect(model().attributeHasFieldErrors("manufacturer", "name"));
 
-        verify(manufacturerService, never()).save(any(Manufacturer.class));
+        verify(manufacturerService, never()).save(any());
     }
 
     @Test
-    void testSaveManufacturer_WithInvalidData_ReturnsForm() throws Exception {
-
+    void saveManufacturer_InvalidBindingResult_ShouldReturnFormWithErrors() throws Exception {
         mockMvc.perform(post("/manufacturers/add-manufacturer")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -111,46 +119,48 @@ class ManufacturerControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("manufacture/newManufacturer"));
 
-        verify(manufacturerService, never()).save(any(Manufacturer.class));
+        verify(manufacturerService, never()).save(any());
     }
 
     @Test
-    void testDelete_WhenManufacturerDoesNotExist_RedirectsImmediately() throws Exception {
+    void delete_ManufacturerNotFound_ShouldRedirectWithoutAction() throws Exception {
+        when(manufacturerService.findById(1L)).thenReturn(Optional.empty());
 
-        when(manufacturerService.findById(manufacturerId)).thenReturn(Optional.empty());
-
-        mockMvc.perform(get("/manufacturers/{id}/delete", manufacturerId))
+        mockMvc.perform(get("/manufacturers/1/delete")
+                        .param("lang", "uk"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/manufacturers"));
+                .andExpect(redirectedUrl("/manufacturers?lang=uk"));
 
         verify(manufacturerService, never()).deleteById(anyLong());
     }
 
     @Test
-    void testDelete_WhenManufacturerHasNoAppliances_DeletesAndRedirects() throws Exception {
-
-        when(manufacturerService.findById(manufacturerId)).thenReturn(Optional.of(manufacturer));
+    void delete_NoAppliances_ShouldDeleteAndRedirect() throws Exception {
+        when(manufacturerService.findById(1L)).thenReturn(Optional.of(manufacturer));
         when(applianceService.getAll()).thenReturn(Collections.emptyList());
 
-        mockMvc.perform(get("/manufacturers/{id}/delete", manufacturerId))
+        mockMvc.perform(get("/manufacturers/1/delete")
+                        .param("lang", "en"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/manufacturers"));
+                .andExpect(redirectedUrl("/manufacturers?lang=en"));
 
-        verify(manufacturerService, times(1)).deleteById(manufacturerId);
+        verify(manufacturerService, times(1)).deleteById(1L);
     }
 
     @Test
-    void testDelete_WhenManufacturerHasAppliances_RedirectsWithError() throws Exception {
+    void delete_WithAppliances_ShouldRedirectWithErrorParam() throws Exception {
+        when(manufacturerService.findById(1L)).thenReturn(Optional.of(manufacturer));
 
-        when(manufacturerService.findById(manufacturerId)).thenReturn(Optional.of(manufacturer));
+        com.epam.rd.autocode.assessment.appliances.model.Appliance appliance =
+                new com.epam.rd.autocode.assessment.appliances.model.Appliance();
+        appliance.setManufacturer(manufacturer);
 
-        Appliance linkedAppliance = new Appliance();
-        linkedAppliance.setManufacturer(manufacturer); // Прив'язуємо техніку до нашого виробника
-        when(applianceService.getAll()).thenReturn(List.of(linkedAppliance));
+        when(applianceService.getAll()).thenReturn(List.of(appliance));
 
-        mockMvc.perform(get("/manufacturers/{id}/delete", manufacturerId))
+        mockMvc.perform(get("/manufacturers/1/delete")
+                        .param("lang", "en"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/manufacturers?error=has-appliances"));
+                .andExpect(redirectedUrl("/manufacturers?error=has-appliances&lang=en"));
 
         verify(manufacturerService, never()).deleteById(anyLong());
     }

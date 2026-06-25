@@ -9,7 +9,7 @@
 
 <div class="card shadow-sm p-4" style="width: 100%; max-width: 400px; border-radius: 10px; background-color: white;">
 
-    <!-- Перемикач мови -->
+
     <div class="d-flex justify-content-end mb-3" style="font-size: 0.85rem;">
         <a th:href="@{/login(lang='uk')}" class="text-decoration-none me-2" th:classappend="${#locale.language == 'uk'} ? 'fw-bold text-dark' : 'text-muted'">UA</a>
         <span class="text-muted">|</span>
@@ -18,12 +18,10 @@
 
     <h2 class="text-center mb-4" th:text="#{login.header}">Login</h2>
 
-    <!-- Сповіщення про помилку -->
     <div th:if="${param.error}" class="alert alert-danger py-2 text-center" style="font-size: 0.9rem;" th:text="#{login.error}">
         Invalid email or password
     </div>
 
-    <!-- Сповіщення про вихід -->
     <div th:if="${param.logout}" class="alert alert-success py-2 text-center" style="font-size: 0.9rem;" th:text="#{login.logout}">
         You have been logged out
     </div>
@@ -44,7 +42,6 @@
 
     <hr class="text-muted">
 
-    <!-- Блок реєстрації -->
     <div class="text-center mt-3" style="font-size: 0.95rem;">
         <span class="text-muted" th:text="#{login.noaccount}">Don't have an account?</span>
         <a th:href="@{/register}" class="fw-bold text-decoration-none" th:text="#{login.register}">Create an account</a>

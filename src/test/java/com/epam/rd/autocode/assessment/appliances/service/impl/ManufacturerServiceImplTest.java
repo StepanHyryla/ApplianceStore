@@ -105,7 +105,7 @@ class ManufacturerServiceImplTest {
 
         boolean exists = manufacturerService.existsByName(nonExistentName);
 
-        assertFalse(exists); // або assertFalse(exists);
+        assertFalse(exists);
         verify(manufacturerRepository, times(1)).existsByNameIgnoreCase(nonExistentName);
     }
 

@@ -102,10 +102,8 @@
             const itemName = button.getAttribute('data-name');
             const currentLang = /*[[${#locale.language}]]*/ 'en';
 
-            // Підставляємо назву техніки в текст
             document.getElementById('deleteItemName').textContent = itemName;
 
-            // Формуємо action для форми (додаємо мову, щоб зберігати локалізацію)
             document.getElementById('deleteItemForm').action = `/orders/${orderId}/delete-row/${rowId}?lang=${currentLang}`;
         });
     }

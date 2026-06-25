@@ -1,8 +1,17 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
+import com.epam.rd.autocode.assessment.appliances.dto.OrdersDto;
+import com.epam.rd.autocode.assessment.appliances.exception.ApplianceNotFoundException;
+import com.epam.rd.autocode.assessment.appliances.exception.OrderAccessDeniedException;
+import com.epam.rd.autocode.assessment.appliances.exception.OrderNotFoundException;
 import com.epam.rd.autocode.assessment.appliances.model.*;
 import com.epam.rd.autocode.assessment.appliances.service.*;
 import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -13,7 +22,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 
 @Controller
 @RequiredArgsConstructor
@@ -24,128 +32,97 @@ public class OrdersController {
     private final ClientService clientService;
     private final EmployeeService employeeService;
     private final ApplianceService applianceService;
+    private final ModelMapper modelMapper;
 
     @GetMapping
-    public String getAllOrders(Model model) {
+    public String getAllOrders(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            Model model) {
 
         List<Orders> ordersList = orderService.getAllOrders();
+        List<OrdersDto> filteredOrders = ordersList.stream()
+                .filter(orders -> orders.getApproved() || (orders.getOrderRowSet() != null && !orders.getOrderRowSet().isEmpty()))
+                .map(order -> modelMapper.map(order, OrdersDto.class))
+                .toList();
 
-        List<Orders> validOrders = ordersList.stream()
-                        .filter(orders -> {
-                            if (!orders.getApproved() &&
-                                    (orders.getOrderRowSet() == null || orders.getOrderRowSet().isEmpty())) {
-                                return false;
-                            }
-                            return true;
-                        }).collect(Collectors.toList());
+        Pageable pageable = PageRequest.of(page, size);
 
-        model.addAttribute("orders", validOrders);
+        int start = Math.min((int) pageable.getOffset(), filteredOrders.size());
+        int end = Math.min((start + pageable.getPageSize()), filteredOrders.size());
+
+        List<OrdersDto> pageContent = filteredOrders.subList(start, end);
+        Page<OrdersDto> ordersPage = new PageImpl<>(pageContent, pageable, filteredOrders.size());
+
+        model.addAttribute("orders", ordersPage.getContent());
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", ordersPage.getTotalPages());
+        model.addAttribute("totalItems", ordersPage.getTotalElements());
 
         return "order/orders";
     }
 
-    @GetMapping({"/add", "/orders/add"})
-    public String addOrderFrom(@AuthenticationPrincipal UserDetails userDetails) {
-
+    @GetMapping("/add")
+    public String addOrderFrom(@AuthenticationPrincipal UserDetails userDetails,
+                               @RequestParam(required = false) String lang) {
         String email = userDetails.getUsername();
-
-
-
         Optional<Client> clientOptional = clientService.findByEmail(email);
 
         if (clientOptional.isEmpty()) {
-            throw new IllegalStateException("Only clients are allowed to create orders. " + email + "not a client");
+            throw new OrderAccessDeniedException("Only clients are allowed to create orders. " + email + " not a client");
         }
 
         Orders order = new Orders();
         order.setApproved(false);
-
-        Client client = clientOptional.get();
-        order.setClient(client);
+        order.setClient(clientOptional.get());
 
         List<Employee> employeeList = employeeService.getAll();
-
         if (!employeeList.isEmpty()) {
             Employee employee = employeeList.get(ThreadLocalRandom.current().nextInt(employeeList.size()));
             order.setEmployee(employee);
-        } else {
-            order.setEmployee(null);
         }
 
         orderService.create(order);
-        return "redirect:/orders/" + order.getId() + "/edit" ;
-
-//        if (employeeOptional.isPresent()) {
-//            Employee employee = employeeOptional.get();
-//            order.setEmployee(employee);
-//
-//            if (clientOptional.isPresent()) {
-//                order.setClient(clientOptional.get());
-//            } else {
-//
-//                Client newClientForEmployee = new Client();
-//                newClientForEmployee.setEmail(employee.getEmail());
-//                newClientForEmployee.setName(employee.getName());
-//                newClientForEmployee.setPassword(employee.getPassword());
-//                Client savedClient = clientService.save(newClientForEmployee);
-//                order.setClient(savedClient);
-//            }
-//        } else if (clientOptional.isPresent()) {
-//
-//            order.setClient(clientOptional.get()) ;
-//
-//            List<Employee> employeeList = employeeService.getAll();
-//            Employee employee = employeeList.get(ThreadLocalRandom.current().nextInt(employeeList.size()));
-//            order.setEmployee(employee);
-//        } else {
-//            throw new IllegalStateException("No user with " + email + "email");
-//        }
-//
-//        orderService.create(order);
-//        return "redirect:/orders/" + order.getId() + "/edit" ;
+        return "redirect:/orders/" + order.getId() + "/edit" + (lang != null ? "?lang=" + lang : "");
     }
 
-    @GetMapping({"/{id}/edit", "/orders/{id}/edit"})
+    @GetMapping("/{id}/edit")
     public String editOrderForm(@PathVariable Long id, Model model) {
-
         Orders order = orderService.getAllOrders().stream()
-                .filter(orders -> orders.getId().equals(id))
-                .findFirst().orElseThrow(() ->
-                        new IllegalArgumentException("Invalid order Id: " + id));
+                .filter(o -> o.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new OrderNotFoundException("Invalid order Id: " + id));
 
-        model.addAttribute("order", order);
-        model.addAttribute("rows", order.getOrderRowSet());
+        OrdersDto ordersDto = modelMapper.map(order, OrdersDto.class);
+        model.addAttribute("order", ordersDto);
+        model.addAttribute("rows", ordersDto.getOrderRowSet());
         return "order/editOrder";
     }
 
     @GetMapping("/{id}/choice-appliance")
     public String choiceApplianceForm(@PathVariable Long id, Model model) {
-
         model.addAttribute("ordersId", id);
-
         model.addAttribute("appliances", applianceService.getAll());
-
         return "order/choiceAppliance";
     }
 
     @PostMapping("/{id}/add-into-order")
-    public String addIntoOrder (@RequestParam("ordersId") Long ordersid,
+    public String addIntoOrder(@RequestParam("ordersId") Long ordersid,
                                @RequestParam("applianceId") Long applianceId,
-                               @RequestParam(value = "numbers", required = false, defaultValue = "1") Long numbers) {
-
+                               @RequestParam(value = "numbers", required = false, defaultValue = "1") Long numbers,
+                               @RequestParam(required = false) String lang) {
         Orders order = orderService.getAllOrders().stream()
-                .filter(orders -> orders.getId().equals(ordersid))
+                .filter(o -> o.getId().equals(ordersid))
                 .findFirst()
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid order Id: " + ordersid));
+                .orElseThrow(() -> new OrderNotFoundException("Invalid order Id: " + ordersid));
 
         Appliance appliance = applianceService.getAll().stream()
-                .filter(appliance1 -> appliance1.getId().equals(applianceId))
+                .filter(a -> a.getId().equals(applianceId))
                 .findFirst()
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid appliance id: " + applianceId));
+                .orElseThrow(() -> new ApplianceNotFoundException("Invalid appliance id: " + applianceId));
 
         BigDecimal amount = appliance.getPrice().multiply(BigDecimal.valueOf(numbers));
+
 
         OrderRow orderRow = new OrderRow();
         orderRow.setAppliance(appliance);
@@ -155,60 +132,51 @@ public class OrdersController {
         order.getOrderRowSet().add(orderRow);
         orderService.update(ordersid, order);
 
-        return "redirect:/orders/" + ordersid + "/choice-appliance";
+        return "redirect:/orders/" + ordersid + "/choice-appliance" + (lang != null ? "?lang=" + lang : "");
     }
 
     @GetMapping("/{orderId}/delete-row/{rowId}")
     public String deleteRowFromOrder(@PathVariable Long orderId,
-                                     @PathVariable Long rowId) {
-
+                                     @PathVariable Long rowId,
+                                     @RequestParam(required = false) String lang) {
         Orders order = orderService.getAllOrders().stream()
-                .filter(orders -> orders.getId().equals(orderId))
+                .filter(o -> o.getId().equals(orderId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid order id: " + orderId));
+                .orElseThrow(() -> new OrderNotFoundException("Invalid order id: " + orderId));
 
-        order.getOrderRowSet().removeIf(row -> row.getId().equals(rowId));
-
+        order.getOrderRowSet().removeIf(row -> row.getId() != null && row.getId().equals(rowId));
         orderService.update(orderId, order);
 
-        return "redirect:/orders/" + orderId + "/edit";
+        return "redirect:/orders/" + orderId + "/edit" + (lang != null ? "?lang=" + lang : "");
     }
 
-    @GetMapping({"/{id}/approved", "/orders/{id}/approved"})
-    public String approveOrder(@PathVariable Long id) {
-
+    @GetMapping("/{id}/approved")
+    public String approveOrder(@PathVariable Long id, @RequestParam(required = false) String lang) {
         Orders order = orderService.getAllOrders().stream()
-                .filter(orders -> orders.getId().equals(id))
+                .filter(o -> o.getId().equals(id))
                 .findFirst()
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid order Id: " + id));
+                .orElseThrow(() -> new OrderNotFoundException("Invalid order Id: " + id));
 
         order.setApproved(true);
         orderService.update(id, order);
-
-        return "redirect:/orders";
+        return "redirect:/orders" + (lang != null ? "?lang=" + lang : "");
     }
 
-    @GetMapping({"/{id}/unapproved", "/orders/{id}/unapproved"})
-    public String unApproveOrder(@PathVariable Long id) {
-
+    @GetMapping("/{id}/unapproved")
+    public String unApproveOrder(@PathVariable Long id, @RequestParam(required = false) String lang) {
         Orders order = orderService.getAllOrders().stream()
-                .filter(orders -> orders.getId().equals(id))
+                .filter(o -> o.getId().equals(id))
                 .findFirst()
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid order Id: " + id));
+                .orElseThrow(() -> new OrderNotFoundException("Invalid order Id: " + id));
 
         order.setApproved(false);
         orderService.update(id, order);
-
-        return "redirect:/orders";
+        return "redirect:/orders" + (lang != null ? "?lang=" + lang : "");
     }
 
     @GetMapping("/{id}/delete")
-    public String deleteOrder(@PathVariable Long id) {
-
+    public String deleteOrder(@PathVariable Long id, @RequestParam(required = false) String lang) {
         orderService.deleteById(id);
-
-        return "redirect:/orders";
+        return "redirect:/orders" + (lang != null ? "?lang=" + lang : "");
     }
 }

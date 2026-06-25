@@ -101,7 +101,7 @@ class EmployeeServiceImplTest {
     void testSave_NewEmployeeWithPassword_EncodesPasswordAndSaves() {
 
         Employee newEmployee = new Employee();
-        newEmployee.setId(null); // Новий співробітник
+        newEmployee.setId(null);
         newEmployee.setPassword(rawPassword);
 
         when(passwordEncoder.encode(rawPassword)).thenReturn(encodedPassword);

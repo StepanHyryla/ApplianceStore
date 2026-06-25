@@ -44,8 +44,8 @@
 
                 <div class="col-md-6">
                     <label class="form-label fw-semibold text-secondary" th:text="#{object.appliance.manufacturer}">Manufacturer</label>
-                    <select th:field="*{manufacturer}" class="form-select shadow-none" th:classappend="${#fields.hasErrors('manufacturer')} ? 'is-invalid'">
-                        <option th:each="manufacturer : ${manufacturers}" th:value="${manufacturer.getId()}" th:text="${manufacturer.getName()}"></option>
+                    <select th:field="*{manufacturer.id}" class="form-select shadow-none" th:classappend="${#fields.hasErrors('manufacturer')} ? 'is-invalid'">
+                        <option th:each="m : ${manufacturers}" th:value="${m.id}" th:text="${m.name}"></option>
                     </select>
                     <div th:if="${#fields.hasErrors('manufacturer')}" class="invalid-feedback" th:errors="*{manufacturer}">Invalid manufacturer</div>
                 </div>

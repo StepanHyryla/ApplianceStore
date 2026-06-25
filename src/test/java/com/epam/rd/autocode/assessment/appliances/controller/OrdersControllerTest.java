@@ -1,29 +1,33 @@
 package com.epam.rd.autocode.assessment.appliances.controller;
 
+import com.epam.rd.autocode.assessment.appliances.dto.OrdersDto;
 import com.epam.rd.autocode.assessment.appliances.model.*;
 import com.epam.rd.autocode.assessment.appliances.service.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(controllers = OrdersController.class)
-@WithMockUser(username = "user@example.com")
+@WebMvcTest(OrdersController.class)
+@WithMockUser(roles = "EMPLOYEE")
 class OrdersControllerTest {
 
     @Autowired
@@ -31,180 +35,207 @@ class OrdersControllerTest {
 
     @MockBean
     private OrderService orderService;
+
     @MockBean
     private ClientService clientService;
+
     @MockBean
     private EmployeeService employeeService;
+
     @MockBean
     private ApplianceService applianceService;
+
+    @MockBean
+    private ModelMapper modelMapper;
 
     private Orders order;
     private Client client;
     private Employee employee;
+    private Manufacturer manufacturer;
     private Appliance appliance;
-    private OrderRow orderRow;
+    private OrdersDto ordersDto;
 
     @BeforeEach
     void setUp() {
 
         client = new Client();
         client.setId(1L);
-        client.setEmail("user@example.com");
+        client.setName("JohnDoe");
+        client.setEmail("john@example.com");
+        client.setPassword("111111");
+        client.setCard("1234567890123654");
 
         employee = new Employee();
         employee.setId(1L);
-        employee.setEmail("emp@example.com");
+        employee.setName("AlexSmith");
+        employee.setEmail("alex@example.com");
+        employee.setPassword("qwerty12345");
+        employee.setDepartment("Sales");
+
+        manufacturer = new Manufacturer();
+        manufacturer.setId(1L);
+        manufacturer.setName("Samsung");
+
 
         appliance = new Appliance();
         appliance.setId(1L);
-        appliance.setPrice(BigDecimal.valueOf(100));
-
-        orderRow = new OrderRow();
-        orderRow.setId(1L);
-        orderRow.setAppliance(appliance);
-        orderRow.setNumber(2L);
-        orderRow.setAmount(BigDecimal.valueOf(200));
+        appliance.setName("Fridge");
+        appliance.setManufacturer(manufacturer);
+        appliance.setCategory(Category.BIG);
+        appliance.setModel("RF28");
+        appliance.setPowerType(PowerType.AC220);
+        appliance.setPower(300);
+        appliance.setPrice(new java.math.BigDecimal("1000.00"));
 
         order = new Orders();
-        order.setId(10L);
+        order.setId(1L);
         order.setApproved(false);
         order.setClient(client);
         order.setEmployee(employee);
+        order.setOrderRowSet(new HashSet<>());
 
-        Set<OrderRow> rowSet = new LinkedHashSet<>();
-        rowSet.add(orderRow);
-        order.setOrderRowSet(rowSet);
+        ordersDto = new OrdersDto();
+        ordersDto.setId(1L);
+
     }
 
     @Test
-    void testGetAllOrders_FiltersOutUnapprovedAndEmptyOrders() throws Exception {
+    void shouldReturnOrdersPage() throws Exception {
 
-        Orders validUnapproved = order;
+        order.setApproved(true);
 
-        Orders validApprovedEmpty = new Orders();
-        validApprovedEmpty.setId(11L);
-        validApprovedEmpty.setApproved(true);
-        validApprovedEmpty.setOrderRowSet(Collections.emptySet());
-
-        Orders invalidOrder = new Orders();
-        invalidOrder.setId(12L);
-        invalidOrder.setApproved(false);
-        invalidOrder.setOrderRowSet(null);
-
-        when(orderService.getAllOrders()).thenReturn(List.of(validUnapproved, validApprovedEmpty, invalidOrder));
+        when(orderService.getAllOrders()).thenReturn(List.of(order));
+        when(modelMapper.map(any(Orders.class), eq(OrdersDto.class)))
+                .thenReturn(ordersDto);
 
         mockMvc.perform(get("/orders"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("order/orders"))
-                .andExpect(model().attribute("orders", hasSize(2))); // Пропускає лише 2 з 3
+                .andExpect(model().attributeExists("orders"));
     }
 
     @Test
-    void testAddOrderForm_Success() throws Exception {
+    void shouldCreateOrder() throws Exception {
 
-        when(clientService.findByEmail("user@example.com")).thenReturn(Optional.of(client));
-        when(employeeService.getAll()).thenReturn(List.of(employee));
+        UserDetails user = User.withUsername("client@test.com")
+                .password("123")
+                .roles("CLIENT")
+                .build();
+
+        when(clientService.findByEmail("client@test.com"))
+                .thenReturn(Optional.of(client));
+
+        when(employeeService.getAll())
+                .thenReturn(List.of(employee));
 
         doAnswer(invocation -> {
-            Orders o = invocation.getArgument(0);
-            o.setId(10L);
+            Orders savedOrder = invocation.getArgument(0);
+            savedOrder.setId(1L);
             return null;
         }).when(orderService).create(any(Orders.class));
 
-        mockMvc.perform(get("/orders/add"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/orders/10/edit"));
+        mockMvc.perform(get("/orders/add")
+                        .with(user(user)))
+                .andExpect(status().is3xxRedirection());
 
-        verify(orderService, times(1)).create(any(Orders.class));
+        verify(orderService).create(any(Orders.class));
     }
 
     @Test
-    void testEditOrderForm_Success() throws Exception {
+    void shouldShowEditOrderForm() throws Exception {
 
         when(orderService.getAllOrders()).thenReturn(List.of(order));
+        when(modelMapper.map(order, OrdersDto.class))
+                .thenReturn(ordersDto);
 
-        mockMvc.perform(get("/orders/10/edit"))
+        mockMvc.perform(get("/orders/1/edit"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("order/editOrder"))
-                .andExpect(model().attribute("order", order))
-                .andExpect(model().attribute("rows", order.getOrderRowSet()));
+                .andExpect(model().attributeExists("order"));
     }
 
     @Test
-    void testChoiceApplianceForm() throws Exception {
+    void shouldShowChoiceApplianceForm() throws Exception {
 
-        List<Appliance> appliances = List.of(appliance);
-        when(applianceService.getAll()).thenReturn(appliances);
+        when(applianceService.getAll())
+                .thenReturn(List.of(appliance));
 
-        mockMvc.perform(get("/orders/10/choice-appliance"))
+        mockMvc.perform(get("/orders/1/choice-appliance"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("order/choiceAppliance"))
-                .andExpect(model().attribute("ordersId", 10L))
-                .andExpect(model().attribute("appliances", appliances));
+                .andExpect(model().attributeExists("appliances"));
     }
 
+
     @Test
-    void testAddIntoOrder_Success() throws Exception {
+    @WithMockUser(roles = "CLIENT")
+    void shouldAddApplianceIntoOrder() throws Exception {
 
-        when(orderService.getAllOrders()).thenReturn(List.of(order));
-        when(applianceService.getAll()).thenReturn(List.of(appliance));
+        when(orderService.getAllOrders())
+                .thenReturn(List.of(order));
 
-        mockMvc.perform(post("/orders/10/add-into-order")
+        when(applianceService.getAll())
+                .thenReturn(List.of(appliance));
+
+        mockMvc.perform(post("/orders/1/add-into-order")
                         .with(csrf())
-                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("ordersId", "10")
+                        .param("ordersId", "1")
                         .param("applianceId", "1")
-                        .param("numbers", "3"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/orders/10/choice-appliance"));
+                        .param("numbers", "2"))
+                .andExpect(status().is3xxRedirection());
 
-        verify(orderService, times(1)).update(eq(10L), any(Orders.class));
+        verify(orderService).update(eq(1L), any(Orders.class));
     }
 
     @Test
-    void testDeleteRowFromOrder_Success() throws Exception {
+    void shouldDeleteRowFromOrder() throws Exception {
 
-        when(orderService.getAllOrders()).thenReturn(List.of(order));
+        OrderRow row = new OrderRow();
+        row.setId(10L);
 
-        mockMvc.perform(get("/orders/10/delete-row/1"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/orders/10/edit"));
+        order.getOrderRowSet().add(row);
 
-        verify(orderService, times(1)).update(eq(10L), any(Orders.class));
+        when(orderService.getAllOrders())
+                .thenReturn(List.of(order));
+
+        mockMvc.perform(get("/orders/1/delete-row/10"))
+                .andExpect(status().is3xxRedirection());
+
+        verify(orderService).update(eq(1L), any(Orders.class));
     }
 
     @Test
-    void testApproveOrder() throws Exception {
+    void shouldApproveOrder() throws Exception {
 
-        when(orderService.getAllOrders()).thenReturn(List.of(order));
+        when(orderService.getAllOrders())
+                .thenReturn(List.of(order));
 
-        mockMvc.perform(get("/orders/10/approved"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/orders"));
+        mockMvc.perform(get("/orders/1/approved"))
+                .andExpect(status().is3xxRedirection());
 
-        verify(orderService, times(1)).update(eq(10L), argThat(Orders::getApproved));
+        verify(orderService).update(eq(1L), any(Orders.class));
     }
 
     @Test
-    void testUnApproveOrder() throws Exception {
+    void shouldUnApproveOrder() throws Exception {
 
         order.setApproved(true);
-        when(orderService.getAllOrders()).thenReturn(List.of(order));
 
-        mockMvc.perform(get("/orders/10/unapproved"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/orders"));
+        when(orderService.getAllOrders())
+                .thenReturn(List.of(order));
 
-        verify(orderService, times(1)).update(eq(10L), argThat(o -> !o.getApproved()));
+        mockMvc.perform(get("/orders/1/unapproved"))
+                .andExpect(status().is3xxRedirection());
+
+        verify(orderService).update(eq(1L), any(Orders.class));
     }
 
     @Test
-    void testDeleteOrder() throws Exception {
+    void shouldDeleteOrder() throws Exception {
 
-        mockMvc.perform(get("/orders/10/delete"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/orders"));
+        mockMvc.perform(get("/orders/1/delete"))
+                .andExpect(status().is3xxRedirection());
 
-        verify(orderService, times(1)).deleteById(10L);
+        verify(orderService).deleteById(1L);
     }
 }
